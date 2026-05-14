@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>颜色记忆大师</title>
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;
+  background:#0b0b1a;
+  color:#fff;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+
+/* ===== SCREENS ===== */
+.screen{display:none;flex-direction:column;align-items:center;justify-content:center;height:100%;width:100%;position:absolute;top:0;left:0;padding:16px;overflow-y:auto}
+.screen.active{display:flex}
+.screen::-webkit-scrollbar{width:4px}
+.screen::-webkit-scrollbar-track{background:transparent}
+.screen::-webkit-scrollbar-thumb{background:#333;border-radius:4px}
+
+/* ===== START SCREEN ===== */
+#startScreen{background:radial-gradient(ellipse at 30% 20%,#15153a,#0b0b1a)}
+.logo{font-size:clamp(32px,8vw,56px);font-weight:800;background:linear-gradient(135deg,#6c63ff,#e040fb);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;letter-spacing:1px}
+.subtitle{font-size:clamp(14px,3vw,18px);color:#8888aa;margin-bottom:28px;text-align:center}
+.diff-label{font-size:15px;color:#aaaacc;margin-bottom:12px;letter-spacing:1px}
+.diff-buttons{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:28px}
+.diff-btn{
+  padding:14px 28px;border:2px solid #333366;border-radius:14px;
+  background:rgba(30,30,60,0.6);color:#ccccee;font-size:16px;font-weight:600;
+  cursor:pointer;transition:all 0.25s ease;min-width:100px;position:relative;overflow:hidden
+}
+.diff-btn:hover,.diff-btn:focus-visible{border-color:#6c63ff;color:#fff;transform:translateY(-2px);box-shadow:0 6px 24px rgba(108,99,255,0.25)}
+.diff-btn:active{transform:scale(0.96)}
+.diff-btn .diff-desc{display:block;font-size:11px;font-weight:400;color:#7777aa;margin-top:4px}
+.diff-btn:hover .diff-desc{color:#9999cc}
+.start-info{font-size:13px;color:#555577;text-align:center;line-height:1.6;max-width:360px}
+
+/* ===== GAME SCREEN ===== */
+#gameScreen{background:radial-gradient(ellipse at 70% 80%,#12122e,#0b0b1a);padding:0}
+.game-header{
+  display:flex;align-items:center;justify-content:space-between;
+  width:100%;max-width:540px;padding:12px 16px 8px;flex-shrink:0;
+  font-size:13px;color:#aaaacc;gap:6px;flex-wrap:wrap
+}
+.game-header>div{display:flex;align-items:center;gap:6px}
+.game-header .label{color:#666688;font-size:11px}
+.game-header .value{font-weight:700;color:#fff;font-size:14px;min-width:20px}
+.lives-display{display:flex;gap:3px}
+.heart{font-size:18px;transition:all 0.3s ease;filter:drop-shadow(0 0 4px rgba(255,23,68,0.3))}
+.heart.lost{opacity:0.2;filter:grayscale(1);transform:scale(0.85)}
+
+/* Color Display */
+.game-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:540px;padding:8px 16px;position:relative}
+.color-display{
+  width:100%;max-width:380px;aspect-ratio:4/3;border-radius:20px;
+  display:flex;align-items:center;justify-content:center;position:relative;
+  box-shadow:0 8px 40px rgba(0,0,0,0.5);overflow:hidden;
+  transition:opacity 0.35s ease,transform 0.35s ease
+}
+.color-display.hidden{opacity:0;transform:scale(0.85);pointer-events:none}
+.color-display .flash-text{
+  font-size:clamp(16px,4vw,24px);font-weight:700;color:rgba(255,255,255,0.85);
+  text-shadow:0 2px 12px rgba(0,0,0,0.6);pointer-events:none;z-index:2;
+  background:rgba(0,0,0,0.25);padding:8px 20px;border-radius:10px;backdrop-filter:blur(4px)
+}
+.timer-bar{
+  position:absolute;top:0;left:0;right:0;height:5px;background:rgba(0,0,0,0.35);z-index:3
+}
+.timer-fill{
+  height:100%;width:100%;background:linear-gradient(90deg,#6c63ff,#e040fb);
+  border-radius:0 3px 3px 0;transition:width linear;
+  box-shadow:0 0 12px rgba(108,99,255,0.5)
+}
+
+/* Game Grid */
+.game-grid{
+  display:grid;gap:10px;width:100%;max-width:420px;
+  transition:opacity 0.4s ease,transform 0.4s ease;padding:4px
+}
+.game-grid.hidden{opacity:0;transform:scale(0.9);pointer-events:none}
+.grid-easy{grid-template-columns:repeat(2,1fr)}
+.grid-medium{grid-template-columns:repeat(3,1fr)}
+.grid-hard{grid-template-columns:repeat(4,1fr)}
+.grid-cell{
+  aspect-ratio:1;border-radius:14px;cursor:pointer;position:relative;
+  transition:transform 0.2s ease,box-shadow 0.2s ease,opacity 0.3s ease;
+  box-shadow:0 4px 16px rgba(0,0,0,0.4);border:2px solid transparent;
+  -webkit-tap-highlight-color:transparent
+}
+.grid-cell:focus-visible{outline:2px solid #6c63ff;outline-offset:2px}
+.grid-cell:active{transform:scale(0.95)}
+.grid-cell:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(0,0,0,0.5)}
+.grid-cell.correct{
+  border-color:#00c853;box-shadow:0 0 20px rgba(0,200,83,0.5);
+  animation:pulse-green 0.5s ease
+}
+.grid-cell.wrong{
+  border-color:#ff1744;box-shadow:0 0 20px rgba(255,23,68,0.5);
+  animation:shake 0.4s ease
+}
+.grid-cell.hint-removed{opacity:0;transform:scale(0.5);pointer-events:none}
+.grid-cell.reveal-wrong{opacity:0.6;transform:scale(0.92);pointer-events:none;border-color:#ff1744}
+@keyframes pulse-green{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+
+/* Level Up Overlay */
+.level-up-overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:10;
+  background:rgba(0,0,0,0.6);backdrop-filter:blur(6px);
+  opacity:0;pointer-events:none;transition:opacity 0.5s ease;border-radius:20px
+}
+.level-up-overlay.show{opacity:1;pointer-events:auto}
+.level-up-overlay .lvl-text{font-size:clamp(24px,6vw,40px);font-weight:800;color:#e040fb}
+.level-up-overlay .lvl-sub{font-size:16px;color:#aaaacc;margin-top:6px}
+.level-up-overlay .lvl-desc{font-size:14px;color:#8888aa;margin-top:10px}
+
+/* Hint Button */
+.hint-area{flex-shrink:0;width:100%;max-width:540px;padding:8px 16px 4px;text-align:center}
+.hint-btn{
+  padding:10px 28px;border:2px solid #333366;border-radius:12px;
+  background:rgba(30,30,60,0.5);color:#8888bb;font-size:14px;font-weight:600;
+  cursor:pointer;transition:all 0.25s ease;display:inline-flex;align-items:center;gap:8px
+}
+.hint-btn:not(:disabled):hover{border-color:#ffc107;color:#ffc107;box-shadow:0 4px 20px rgba(255,193,7,0.2)}
+.hint-btn:not(:disabled):active{transform:scale(0.96)}
+.hint-btn:disabled{opacity:0.35;cursor:not-allowed}
+.hint-btn .hint-icon{font-size:16px}
+
+/* Color History */
+.color-history{flex-shrink:0;width:100%;max-width:540px;padding:6px 16px 12px}
+.history-label{font-size:10px;color:#444466;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;text-align:center}
+.history-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.history-item{
+  width:36px;height:36px;border-radius:50%;position:relative;
+  border:2px solid rgba(255,255,255,0.1);flex-shrink:0;
+  transition:all 0.3s ease;animation:fade-in 0.3s ease
+}
+.history-item .hist-icon{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:14px;text-shadow:0 1px 4px rgba(0,0,0,0.7)
+}
+.history-item.correct-hist{border-color:rgba(0,200,83,0.4)}
+.history-item.wrong-hist{border-color:rgba(255,23,68,0.4)}
+@keyframes fade-in{from{opacity:0;transform:scale(0.5)}to{opacity:1;transform:scale(1)}}
+
+/* Round Transition */
+.round-transition{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;z-index:5;pointer-events:none;
+  opacity:0;transition:opacity 0.3s ease
+}
+.round-transition.show{opacity:1}
+.round-transition .rt-text{font-size:clamp(28px,7vw,48px);font-weight:800}
+.round-transition .rt-sub{font-size:15px;color:#aaaacc;margin-top:6px}
+
+/* ===== GAME OVER SCREEN ===== */
+#gameOverScreen{background:radial-gradient(ellipse at 50% 30%,#1a0a2e,#0b0b1a)}
+.go-title{font-size:clamp(32px,7vw,48px);font-weight:800;margin-bottom:4px}
+.go-title.gameover-color{background:linear-gradient(135deg,#ff1744,#ff9100);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.go-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:340px;margin:20px 0}
+.go-stat{
+  background:rgba(30,30,60,0.5);border:1px solid #282848;border-radius:14px;
+  padding:14px 10px;text-align:center
+}
+.go-stat .go-stat-value{font-size:clamp(22px,5vw,30px);font-weight:800;color:#fff}
+.go-stat .go-stat-label{font-size:11px;color:#666688;margin-top:2px;text-transform:uppercase;letter-spacing:0.5px}
+.go-stat.primary .go-stat-value{background:linear-gradient(135deg,#6c63ff,#e040fb);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.go-buttons{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.go-btn{
+  padding:14px 32px;border:2px solid #333366;border-radius:14px;
+  font-size:16px;font-weight:600;cursor:pointer;
+  transition:all 0.25s ease;min-width:130px
+}
+.go-btn-primary{background:linear-gradient(135deg,#6c63ff,#8844dd);border-color:#6c63ff;color:#fff}
+.go-btn-primary:hover{box-shadow:0 6px 30px rgba(108,99,255,0.4);transform:translateY(-2px)}
+.go-btn-secondary{background:rgba(30,30,60,0.5);color:#aaaacc}
+.go-btn-secondary:hover{border-color:#aaaacc;color:#fff}
+
+/* ===== COMMON ===== */
+.fade-in{animation:fadeIn 0.5s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.btn-click{animation:btnPop 0.15s ease}
+@keyframes btnPop{0%{transform:scale(1)}50%{transform:scale(0.92)}100%{transform:scale(1)}}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:480px){
+  .game-header{padding:8px 12px 4px;font-size:12px}
+  .game-header .value{font-size:13px}
+  .game-main{padding:4px 10px}
+  .game-grid{gap:8px;max-width:340px}
+  .grid-cell{border-radius:12px}
+  .color-display{border-radius:16px;max-width:320px}
+  .go-stats{gap:8px}
+  .go-stat{padding:12px 8px}
+  .history-item{width:30px;height:30px}
+  .hint-btn{padding:8px 20px;font-size:13px}
+}
+@media(max-width:360px){
+  .game-grid{gap:6px;max-width:290px}
+  .grid-cell{border-radius:10px}
+  .game-header{gap:4px;font-size:11px}
+  .game-header .value{font-size:12px}
+  .heart{font-size:15px}
+}
+@media(min-height:800px){
+  .color-display{max-width:420px}
+  .game-grid{max-width:460px}
+}
+
+/* Landscape on mobile */
+@media(max-height:500px) and (orientation:landscape){
+  .game-header{padding:4px 12px;font-size:11px}
+  .game-main{flex-direction:row;gap:16px;padding:4px 12px}
+  .color-display{max-width:200px;aspect-ratio:1}
+  .game-grid{max-width:320px}
+  .game-grid{gap:6px}
+  .color-history{display:none}
+}
+
+/* Screen height adjustments */
+@media(max-height:640px){
+  .game-header{padding:6px 12px 2px}
+  .game-main{padding:2px 10px}
+  .color-display{max-width:280px}
+  .game-grid{gap:6px;max-width:340px}
+  .hint-area{padding:4px 16px 2px}
+  .color-history{padding:2px 16px 6px}
+  .history-item{width:28px;height:28px}
+}
+</style>
+</head>
+<body>
+<a href="../index.html" style="position:fixed;top:10px;left:10px;z-index:99999;background:rgba(0,0,0,0.55);color:#fff;padding:5px 12px;border-radius:6px;text-decoration:none;font-size:13px;font-family:'Microsoft YaHei','PingFang SC',sans-serif;border:1px solid rgba(255,255,255,0.12);opacity:0.7;transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.7'">← 返回大厅</a>
+
+<!-- ===== START SCREEN ===== -->
+<div id="startScreen" class="screen active">
+  <div style="text-align:center">
+    <div class="logo">颜色记忆大师</div>
+    <div class="subtitle">Color Memory Master</div>
+  </div>
+  <div class="diff-label">选择难度</div>
+  <div class="diff-buttons">
+    <button class="diff-btn" data-diff="easy" onclick="game.startGame('easy')">
+      简单
+      <span class="diff-desc">4个颜色 &middot; 3秒展示</span>
+    </button>
+    <button class="diff-btn" data-diff="medium" onclick="game.startGame('medium')">
+      中等
+      <span class="diff-desc">9个颜色 &middot; 2秒展示</span>
+    </button>
+    <button class="diff-btn" data-diff="hard" onclick="game.startGame('hard')">
+      困难
+      <span class="diff-desc">16个颜色 &middot; 1秒展示</span>
+    </button>
+  </div>
+  <div class="start-info">
+    颜色会短暂闪烁 &rarr; 从网格中找出完全匹配的颜色<br>
+    连续答对获得连击加分 &bull; 共3条命 &bull; 每5关难度提升
+  </div>
+</div>
+
+<!-- ===== GAME SCREEN ===== -->
+<div id="gameScreen" class="screen">
+  <div class="game-header">
+    <div>
+      <span class="label">得分</span>
+      <span class="value" id="scoreDisplay">0</span>
+    </div>
+    <div>
+      <span class="label">关卡</span>
+      <span class="value" id="levelDisplay">1</span>
+    </div>
+    <div>
+      <span class="label">连击</span>
+      <span class="value" id="streakDisplay">0</span>
+    </div>
+    <div>
+      <span class="label">正确</span>
+      <span class="value" id="correctDisplay">0</span>
+    </div>
+    <div class="lives-display" id="livesDisplay">
+      <span class="heart" data-idx="0">&hearts;</span>
+      <span class="heart" data-idx="1">&hearts;</span>
+      <span class="heart" data-idx="2">&hearts;</span>
+    </div>
+  </div>
+
+  <div class="game-main" id="gameMain">
+    <!-- Color flash area -->
+    <div class="color-display hidden" id="colorDisplay">
+      <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+      <span class="flash-text" id="flashText">记住这个颜色!</span>
+      <!-- Level up overlay (inside color display for centering) -->
+      <div class="level-up-overlay" id="levelUpOverlay">
+        <div class="lvl-text" id="lvlUpText">关卡提升!</div>
+        <div class="lvl-sub" id="lvlUpSub">颜色相似度增加</div>
+        <div class="lvl-desc" id="lvlUpDesc">色差范围缩小</div>
+      </div>
+    </div>
+
+    <!-- Round transition overlay -->
+    <div class="round-transition" id="roundTransition">
+      <div class="rt-text" id="rtText">+100</div>
+      <div class="rt-sub" id="rtSub">完美!</div>
+    </div>
+
+    <!-- Color grid -->
+    <div class="game-grid hidden" id="gameGrid"></div>
+  </div>
+
+  <!-- Hint button -->
+  <div class="hint-area">
+    <button class="hint-btn" id="hintBtn" disabled onclick="game.useHint()">
+      <span class="hint-icon">&#128161;</span> 提示 (移除2个)
+      <span id="hintCountdown"></span>
+    </button>
+  </div>
+
+  <!-- Color history -->
+  <div class="color-history" id="colorHistory">
+    <div class="history-label">颜色历史</div>
+    <div class="history-row" id="historyRow"></div>
+  </div>
+</div>
+
+<!-- ===== GAME OVER SCREEN ===== -->
+<div id="gameOverScreen" class="screen">
+  <div class="go-title gameover-color">游戏结束</div>
+  <div class="go-stats" id="goStats">
+    <div class="go-stat primary">
+      <div class="go-stat-value" id="goScore">0</div>
+      <div class="go-stat-label">最终得分</div>
+    </div>
+    <div class="go-stat">
+      <div class="go-stat-value" id="goStreak">0</div>
+      <div class="go-stat-label">最大连击</div>
+    </div>
+    <div class="go-stat">
+      <div class="go-stat-value" id="goAccuracy">0%</div>
+      <div class="go-stat-label">准确率</div>
+    </div>
+    <div class="go-stat">
+      <div class="go-stat-value" id="goLevel">1</div>
+      <div class="go-stat-label">达到关卡</div>
+    </div>
+    <div class="go-stat">
+      <div class="go-stat-value" id="goRounds">0</div>
+      <div class="go-stat-label">总轮数</div>
+    </div>
+    <div class="go-stat">
+      <div class="go-stat-value" id="goDifficulty">-</div>
+      <div class="go-stat-label">难度</div>
+    </div>
+  </div>
+  <div class="go-buttons">
+    <button class="go-btn go-btn-primary" onclick="game.playAgain()">再来一局</button>
+    <button class="go-btn go-btn-secondary" onclick="game.backToMenu()">返回菜单</button>
+  </div>
+</div>
+
+<script>
+// ===== AUDIO MANAGER =====
+class AudioManager {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+  }
+
+  ensureContext() {
+    if (!this.ctx) {
+      try {
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      } catch (e) {
+        this.enabled = false;
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  playTone(freq, duration, type, volume) {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      const vol = volume || 0.15;
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + duration);
+    } catch (e) { /* ignore */ }
+  }
+
+  playSweep(startFreq, endFreq, duration, type, volume) {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(startFreq, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(endFreq, ctx.currentTime + duration);
+      const vol = volume || 0.12;
+      gain.gain.setValueAtTime(vol, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + duration);
+    } catch (e) { /* ignore */ }
+  }
+
+  correct() {
+    this.playTone(523, 0.1, 'sine', 0.13);
+    setTimeout(() => this.playTone(659, 0.12, 'sine', 0.13), 100);
+    setTimeout(() => this.playTone(784, 0.15, 'sine', 0.12), 200);
+  }
+
+  wrong() {
+    this.playSweep(300, 120, 0.3, 'sawtooth', 0.08);
+  }
+
+  click() {
+    this.playTone(800, 0.03, 'sine', 0.05);
+  }
+
+  levelUp() {
+    this.playTone(523, 0.12, 'sine', 0.12);
+    setTimeout(() => this.playTone(659, 0.12, 'sine', 0.12), 150);
+    setTimeout(() => this.playTone(784, 0.12, 'sine', 0.12), 300);
+    setTimeout(() => this.playTone(1047, 0.2, 'sine', 0.14), 450);
+  }
+
+  gameOver() {
+    this.playTone(440, 0.2, 'sine', 0.1);
+    setTimeout(() => this.playTone(349, 0.2, 'sine', 0.1), 250);
+    setTimeout(() => this.playTone(262, 0.4, 'sine', 0.1), 500);
+  }
+
+  hint() {
+    this.playTone(600, 0.08, 'sine', 0.08);
+    setTimeout(() => this.playTone(500, 0.08, 'sine', 0.08), 80);
+  }
+}
+
+// ===== COLOR GENERATOR =====
+const ColorGen = {
+  /**
+   * Generate a set of colors: 1 target + (count-1) distractors
+   * @param {number} count - Total colors needed (target + distractors)
+   * @param {number} level - Current game level (1-based)
+   * @returns {{ target: string, colors: string[], targetIndex: number }}
+   */
+  generateSet(count, level) {
+    // Level 1: hueDiff=30°, Level 10+: hueDiff=5°
+    const hueDiff = Math.max(5, 30 - (level - 1) * (25 / 9));
+    const sat = 78;
+    const lit = 56;
+    const targetHue = Math.random() * 360;
+    const targetHSL = `hsl(${targetHue}, ${sat}%, ${lit}%)`;
+
+    // Generate distractor hues
+    const distractors = [];
+    const usedOffsets = [];
+    const maxAttempts = 200;
+    let attempts = 0;
+
+    while (distractors.length < count - 1 && attempts < maxAttempts) {
+      attempts++;
+      // Random offset, but not too close to target
+      let offset = (Math.random() * 2 - 1) * hueDiff;
+      const absOffset = Math.abs(offset);
+      if (absOffset < hueDiff * 0.15) {
+        // Too close to target, push it away
+        offset = (offset >= 0 ? 1 : -1) * (hueDiff * (0.2 + Math.random() * 0.8));
+      }
+
+      // Ensure minimum separation between distractors
+      const tooClose = usedOffsets.some(o => Math.abs(o - offset) < hueDiff * 0.12);
+      if (tooClose) continue;
+
+      usedOffsets.push(offset);
+      const distHue = ((targetHue + offset) % 360 + 360) % 360;
+      distractors.push(`hsl(${distHue}, ${sat}%, ${lit}%)`);
+    }
+
+    // If we couldn't generate enough, fill with wider offsets
+    while (distractors.length < count - 1) {
+      const offset = (distractors.length % 2 === 0 ? -1 : 1) * (hueDiff * (0.5 + distractors.length * 0.3));
+      const distHue = ((targetHue + offset) % 360 + 360) % 360;
+      distractors.push(`hsl(${distHue}, ${sat}%, ${lit}%)`);
+    }
+
+    // Combine and shuffle
+    const allColors = [targetHSL, ...distractors];
+    const targetIndex = 0; // Before shuffle
+
+    // Fisher-Yates shuffle
+    for (let i = allColors.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [allColors[i], allColors[j]] = [allColors[j], allColors[i]];
+    }
+
+    // Find where target ended up
+    const finalTargetIndex = allColors.indexOf(targetHSL);
+
+    return {
+      target: targetHSL,
+      colors: allColors,
+      targetIndex: finalTargetIndex
+    };
+  },
+
+  hslToHex(hslStr) {
+    // Parse hsl string and convert to hex for display
+    const match = hslStr.match(/hsl\(([\d.]+),\s*([\d.]+)%,\s*([\d.]+)%\)/);
+    if (!match) return hslStr;
+    let h = parseFloat(match[1]) / 360;
+    let s = parseFloat(match[2]) / 100;
+    let l = parseFloat(match[3]) / 100;
+
+    let r, g, b;
+    if (s === 0) {
+      r = g = b = l;
+    } else {
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+      };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      r = hue2rgb(p, q, h + 1/3);
+      g = hue2rgb(p, q, h);
+      b = hue2rgb(p, q, h - 1/3);
+    }
+
+    const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  },
+
+  getLevelHueDiff(level) {
+    return Math.max(5, 30 - (level - 1) * (25 / 9));
+  }
+};
+
+// ===== GAME CLASS =====
+class ColorMemoryMaster {
+  constructor() {
+    this.audio = new AudioManager();
+    this.state = 'menu'; // menu | flashing | choosing | transitioning | gameover
+    this.difficulty = 'medium';
+    this.lives = 3;
+    this.score = 0;
+    this.streak = 0;
+    this.maxStreak = 0;
+    this.correctTotal = 0;
+    this.wrongTotal = 0;
+    this.level = 1;
+    this.round = 0;
+    this.gridSize = 9;
+    this.displayTime = 2000;
+    this.targetColor = '';
+    this.targetIndex = -1;
+    this.hintUsed = false;
+    this.inLevelUp = false;
+    this.history = []; // [{ color, correct }]
+    this.flashTimerId = null;
+    this.gridCells = [];
+    this.isAnimating = false;
+
+    // DOM refs
+    this.dom = {};
+    this.cacheDom();
+  }
+
+  cacheDom() {
+    const $ = (id) => document.getElementById(id);
+    this.dom = {
+      startScreen: $('startScreen'),
+      gameScreen: $('gameScreen'),
+      gameOverScreen: $('gameOverScreen'),
+      scoreDisplay: $('scoreDisplay'),
+      levelDisplay: $('levelDisplay'),
+      streakDisplay: $('streakDisplay'),
+      correctDisplay: $('correctDisplay'),
+      livesDisplay: $('livesDisplay'),
+      colorDisplay: $('colorDisplay'),
+      timerFill: $('timerFill'),
+      flashText: $('flashText'),
+      gameGrid: $('gameGrid'),
+      hintBtn: $('hintBtn'),
+      hintCountdown: $('hintCountdown'),
+      historyRow: $('historyRow'),
+      levelUpOverlay: $('levelUpOverlay'),
+      lvlUpText: $('lvlUpText'),
+      lvlUpSub: $('lvlUpSub'),
+      lvlUpDesc: $('lvlUpDesc'),
+      roundTransition: $('roundTransition'),
+      rtText: $('rtText'),
+      rtSub: $('rtSub'),
+      goScore: $('goScore'),
+      goStreak: $('goStreak'),
+      goAccuracy: $('goAccuracy'),
+      goLevel: $('goLevel'),
+      goRounds: $('goRounds'),
+      goDifficulty: $('goDifficulty'),
+      gameMain: $('gameMain'),
+    };
+  }
+
+  showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    if (name === 'start') this.dom.startScreen.classList.add('active');
+    else if (name === 'game') this.dom.gameScreen.classList.add('active');
+    else if (name === 'gameover') this.dom.gameOverScreen.classList.add('active');
+  }
+
+  // ===== DIFFICULTY CONFIG =====
+  getDifficultyConfig(diff) {
+    const configs = {
+      easy: { gridSize: 4, displayTime: 3000 },
+      medium: { gridSize: 9, displayTime: 2000 },
+      hard: { gridSize: 16, displayTime: 1000 }
+    };
+    return configs[diff] || configs.medium;
+  }
+
+  // ===== START GAME =====
+  startGame(difficulty) {
+    this.audio.ensureContext();
+    this.audio.click();
+
+    this.difficulty = difficulty;
+    const config = this.getDifficultyConfig(difficulty);
+    this.gridSize = config.gridSize;
+    this.displayTime = config.displayTime;
+    this.lives = 3;
+    this.score = 0;
+    this.streak = 0;
+    this.maxStreak = 0;
+    this.correctTotal = 0;
+    this.wrongTotal = 0;
+    this.level = 1;
+    this.round = 0;
+    this.hintUsed = false;
+    this.inLevelUp = false;
+    this.history = [];
+    this.isAnimating = false;
+    this.state = 'playing';
+
+    this.showScreen('game');
+    this.updateUI();
+
+    // Reset history display
+    this.dom.historyRow.innerHTML = '';
+
+    // Start first round
+    setTimeout(() => this.startRound(), 300);
+  }
+
+  // ===== ROUNDS =====
+  startRound() {
+    if (this.state === 'gameover') return;
+
+    this.round++;
+    this.hintUsed = false;
+    this.inLevelUp = false;
+    this.isAnimating = false;
+    this.state = 'flashing';
+
+    // Update hint button
+    this.dom.hintBtn.disabled = true;
+    this.dom.hintCountdown.textContent = '';
+
+    // Generate colors for this round
+    const set = ColorGen.generateSet(this.gridSize, this.level);
+    this.targetColor = set.target;
+    this.targetIndex = set.targetIndex;
+
+    // Update UI to flash phase
+    this.dom.colorDisplay.style.background = this.targetColor;
+    this.dom.colorDisplay.classList.remove('hidden');
+    this.dom.gameGrid.classList.add('hidden');
+    this.dom.gameGrid.innerHTML = '';
+    this.dom.levelUpOverlay.classList.remove('show');
+    this.dom.roundTransition.classList.remove('show');
+
+    // Timer bar animation
+    const timerFill = this.dom.timerFill;
+    timerFill.style.transition = 'none';
+    timerFill.style.width = '100%';
+    // Force reflow
+    void timerFill.offsetWidth;
+    timerFill.style.transition = `width ${this.displayTime}ms linear`;
+    timerFill.style.width = '0%';
+
+    // Set timer to end flash
+    if (this.flashTimerId) clearTimeout(this.flashTimerId);
+    this.flashTimerId = setTimeout(() => this.endFlash(set), this.displayTime);
+  }
+
+  endFlash(set) {
+    if (this.state === 'gameover') return;
+
+    this.state = 'choosing';
+
+    // Hide color display
+    this.dom.colorDisplay.classList.add('hidden');
+
+    // Build grid
+    this.buildGrid(set.colors, set.targetIndex);
+
+    // Show grid with slight delay for smooth transition
+    setTimeout(() => {
+      this.dom.gameGrid.classList.remove('hidden');
+      // Enable hint
+      this.dom.hintBtn.disabled = false;
+      this.dom.hintCountdown.textContent = '';
+    }, 150);
+  }
+
+  buildGrid(colors, targetIdx) {
+    const grid = this.dom.gameGrid;
+    grid.innerHTML = '';
+    grid.className = 'game-grid';
+
+    // Set grid class based on difficulty
+    if (this.gridSize <= 4) grid.classList.add('grid-easy');
+    else if (this.gridSize <= 9) grid.classList.add('grid-medium');
+    else grid.classList.add('grid-hard');
+
+    this.gridCells = [];
+
+    colors.forEach((color, idx) => {
+      const cell = document.createElement('div');
+      cell.className = 'grid-cell';
+      cell.style.background = color;
+      cell.dataset.index = idx;
+      cell.setAttribute('role', 'button');
+      cell.setAttribute('tabindex', '0');
+      cell.setAttribute('aria-label', 'Color option');
+      cell.addEventListener('click', () => this.handleCellClick(idx));
+      cell.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.handleCellClick(idx);
+        }
+      });
+      grid.appendChild(cell);
+      this.gridCells.push(cell);
+    });
+  }
+
+  // ===== CELL CLICK =====
+  handleCellClick(index) {
+    if (this.state !== 'choosing') return;
+    if (this.isAnimating) return;
+    if (this.inLevelUp) return;
+    if (this.lives <= 0) return;
+
+    // Check if cell was hint-removed
+    const cell = this.gridCells[index];
+    if (!cell || cell.classList.contains('hint-removed') || cell.classList.contains('reveal-wrong')) return;
+
+    if (index === this.targetIndex) {
+      this.handleCorrect(index);
+    } else {
+      this.handleWrong(index);
+    }
+  }
+
+  handleCorrect(index) {
+    this.isAnimating = true;
+    this.state = 'transitioning';
+    this.audio.correct();
+
+    const cell = this.gridCells[index];
+    cell.classList.add('correct');
+
+    this.correctTotal++;
+    this.streak++;
+    if (this.streak > this.maxStreak) this.maxStreak = this.streak;
+
+    // Calculate score
+    const basePoints = 100;
+    const streakBonus = Math.min(this.streak - 1, 10) * 15;
+    const levelBonus = Math.floor(this.level * 10);
+    const totalPoints = basePoints + streakBonus + levelBonus;
+
+    this.score += totalPoints;
+
+    // Add to history
+    this.addHistory(this.targetColor, true);
+
+    this.updateUI();
+
+    // Show round transition feedback
+    this.showRoundTransition(`+${totalPoints}`, this.streak > 1 ? `${this.streak}连击!` : '正确!');
+
+    // Check level up (every 5 correct)
+    const newLevel = Math.floor(this.correctTotal / 5) + 1;
+    if (newLevel > this.level) {
+      this.level = newLevel;
+      this.showLevelUp(newLevel);
+    }
+
+    // Reveal wrong answers briefly before next round
+    this.revealWrongs();
+
+    // Start next round
+    setTimeout(() => {
+      if (this.state !== 'gameover') {
+        this.state = 'playing';
+        this.isAnimating = false;
+        this.startRound();
+      }
+    }, 1200);
+  }
+
+  handleWrong(index) {
+    this.isAnimating = true;
+    this.audio.wrong();
+
+    const cell = this.gridCells[index];
+    cell.classList.add('wrong');
+
+    this.wrongTotal++;
+    this.streak = 0;
+    this.lives--;
+
+    // Add to history
+    this.addHistory(this.targetColor, false);
+
+    this.updateUI();
+
+    // Show wrong feedback
+    this.showRoundTransition('错误!', `还剩 ${this.lives} 条命`);
+
+    // Reveal the correct answer
+    if (this.gridCells[this.targetIndex]) {
+      this.gridCells[this.targetIndex].classList.add('correct');
+    }
+
+    // Check game over
+    if (this.lives <= 0) {
+      this.state = 'dying';
+      setTimeout(() => {
+        this.isAnimating = false;
+        this.gameOver();
+      }, 1200);
+    } else {
+      setTimeout(() => {
+        this.state = 'playing';
+        this.isAnimating = false;
+        this.startRound();
+      }, 1200);
+    }
+  }
+
+  revealWrongs() {
+    this.gridCells.forEach((cell, idx) => {
+      if (idx !== this.targetIndex && !cell.classList.contains('hint-removed')) {
+        cell.classList.add('reveal-wrong');
+      }
+    });
+  }
+
+  // ===== HINT =====
+  useHint() {
+    if (this.state !== 'choosing') return;
+    if (this.hintUsed) return;
+    if (this.isAnimating) return;
+
+    this.audio.hint();
+    this.hintUsed = true;
+    this.dom.hintBtn.disabled = true;
+    this.dom.hintCountdown.textContent = '已使用';
+
+    // Find wrong cells to remove (2 of them)
+    const wrongIndices = [];
+    this.gridCells.forEach((cell, idx) => {
+      if (idx !== this.targetIndex && !cell.classList.contains('hint-removed') && !cell.classList.contains('reveal-wrong')) {
+        wrongIndices.push(idx);
+      }
+    });
+
+    // Shuffle and pick 2
+    for (let i = wrongIndices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [wrongIndices[i], wrongIndices[j]] = [wrongIndices[j], wrongIndices[i]];
+    }
+
+    const toRemove = wrongIndices.slice(0, Math.min(2, wrongIndices.length));
+    toRemove.forEach(idx => {
+      const cell = this.gridCells[idx];
+      if (cell) cell.classList.add('hint-removed');
+    });
+  }
+
+  // ===== LEVEL UP =====
+  showLevelUp(level) {
+    this.inLevelUp = true;
+    this.audio.levelUp();
+
+    const hueDiff = ColorGen.getLevelHueDiff(level);
+    this.dom.lvlUpText.textContent = `关卡 ${level}!`;
+    this.dom.lvlUpSub.textContent = `颜色相似度提升`;
+    this.dom.lvlUpDesc.textContent = `色差范围: ${hueDiff.toFixed(1)}°`;
+
+    // Show overlay on color display (which is hidden, so show it briefly)
+    this.dom.levelUpOverlay.classList.add('show');
+
+    setTimeout(() => {
+      this.dom.levelUpOverlay.classList.remove('show');
+      this.inLevelUp = false;
+    }, 1200);
+  }
+
+  // ===== UI HELPERS =====
+  updateUI() {
+    this.dom.scoreDisplay.textContent = this.score;
+    this.dom.levelDisplay.textContent = this.level;
+    this.dom.streakDisplay.textContent = this.streak;
+    this.dom.correctDisplay.textContent = this.correctTotal;
+
+    // Lives
+    const hearts = this.dom.livesDisplay.querySelectorAll('.heart');
+    hearts.forEach((h, i) => {
+      h.classList.toggle('lost', i >= this.lives);
+    });
+  }
+
+  showRoundTransition(text, sub) {
+    this.dom.rtText.textContent = text;
+    this.dom.rtSub.textContent = sub || '';
+    this.dom.roundTransition.classList.add('show');
+
+    // Auto hide after animation
+    setTimeout(() => {
+      this.dom.roundTransition.classList.remove('show');
+    }, 900);
+  }
+
+  addHistory(color, correct) {
+    this.history.unshift({ color, correct });
+    if (this.history.length > 10) this.history.pop();
+    this.renderHistory();
+  }
+
+  renderHistory() {
+    const row = this.dom.historyRow;
+    row.innerHTML = '';
+    this.history.forEach((item) => {
+      const el = document.createElement('div');
+      el.className = `history-item ${item.correct ? 'correct-hist' : 'wrong-hist'}`;
+      el.style.background = item.color;
+      const icon = document.createElement('span');
+      icon.className = 'hist-icon';
+      icon.textContent = item.correct ? '✓' : '✗';
+      el.appendChild(icon);
+      row.appendChild(el);
+    });
+  }
+
+  // ===== GAME OVER =====
+  gameOver() {
+    this.state = 'gameover';
+    this.audio.gameOver();
+
+    if (this.flashTimerId) {
+      clearTimeout(this.flashTimerId);
+      this.flashTimerId = null;
+    }
+
+    // Hide game elements
+    this.dom.colorDisplay.classList.add('hidden');
+    this.dom.gameGrid.classList.add('hidden');
+    this.dom.hintBtn.disabled = true;
+
+    // Calculate accuracy
+    const total = this.correctTotal + this.wrongTotal;
+    const accuracy = total > 0 ? Math.round((this.correctTotal / total) * 100) : 0;
+
+    // Populate stats
+    this.dom.goScore.textContent = this.score;
+    this.dom.goStreak.textContent = this.maxStreak;
+    this.dom.goAccuracy.textContent = `${accuracy}%`;
+    this.dom.goLevel.textContent = this.level;
+    this.dom.goRounds.textContent = this.round;
+    const diffNames = { easy: '简单', medium: '中等', hard: '困难' };
+    this.dom.goDifficulty.textContent = diffNames[this.difficulty] || '中等';
+
+    // Show game over screen after brief delay
+    setTimeout(() => {
+      this.showScreen('gameover');
+    }, 500);
+  }
+
+  // ===== NAVIGATION =====
+  playAgain() {
+    this.audio.click();
+    this.startGame(this.difficulty);
+  }
+
+  backToMenu() {
+    this.audio.click();
+    this.state = 'menu';
+    if (this.flashTimerId) {
+      clearTimeout(this.flashTimerId);
+      this.flashTimerId = null;
+    }
+    this.showScreen('start');
+  }
+}
+
+// ===== INIT =====
+var game = new ColorMemoryMaster();
+
+// Initialize audio context on first interaction
+document.addEventListener('click', () => {
+  game.audio.ensureContext();
+}, { once: true });
+
+document.addEventListener('touchstart', () => {
+  game.audio.ensureContext();
+}, { once: true });
+
+console.log('%c颜色记忆大师', 'font-size:24px;font-weight:bold;color:#6c63ff');
+console.log('%cColor Memory Master loaded. Have fun!', 'font-size:14px;color:#8888aa');
+</script>
+</body>
+</html>

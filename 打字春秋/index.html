@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>打字春秋 - 中文打字游戏</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg-primary:#0a0a12;
+  --bg-secondary:#16162a;
+  --bg-tertiary:#1e1e38;
+  --bg-card:rgba(255,255,255,0.04);
+  --text-primary:#e8e0d0;
+  --text-secondary:#988c7a;
+  --text-muted:#5a5048;
+  --accent-red:#c41e3a;
+  --accent-red-glow:rgba(196,30,58,0.4);
+  --accent-gold:#d4a017;
+  --accent-gold-glow:rgba(212,160,23,0.4);
+  --accent-jade:#3a9b6e;
+  --accent-jade-glow:rgba(58,155,110,0.4);
+  --border-gold:rgba(212,160,23,0.25);
+  --border-light:rgba(255,255,255,0.08);
+  --shadow:0 4px 30px rgba(0,0,0,0.5);
+  --font-ui:'Segoe UI','PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;
+  --font-cn:'Noto Serif SC','Source Han Serif SC','STSong','SimSun','KaiTi',serif;
+  --radius:12px;
+  --radius-sm:8px;
+  --transition:0.25s cubic-bezier(0.4,0,0.2,1)
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg-primary);color:var(--text-primary);font-family:var(--font-ui);-webkit-tap-highlight-color:transparent;user-select:none}
+#app{width:100%;height:100%;position:relative;overflow:hidden}
+
+/* SCREENS */
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity 0.4s ease,visibility 0.4s ease;overflow-y:auto;padding:20px}
+.screen.active{opacity:1;visibility:visible}
+.overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.75);opacity:0;visibility:hidden;transition:opacity 0.3s ease,visibility 0.3s ease}
+.overlay.active{opacity:1;visibility:visible}
+.overlay-content{background:var(--bg-secondary);border:1px solid var(--border-gold);border-radius:var(--radius);padding:40px;text-align:center;max-width:400px;width:90%;box-shadow:var(--shadow)}
+.overlay-content h2{font-family:var(--font-cn);font-size:2rem;color:var(--accent-gold);margin-bottom:24px}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 32px;border-radius:var(--radius-sm);border:1px solid transparent;font-size:1rem;font-weight:600;cursor:pointer;transition:var(--transition);font-family:var(--font-ui);letter-spacing:0.02em;outline:none}
+.btn-primary{background:linear-gradient(135deg,var(--accent-red),#8b0000);color:#fff;border-color:var(--accent-red)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 20px var(--accent-red-glow)}
+.btn-primary:active{transform:translateY(0)}
+.btn-secondary{background:transparent;color:var(--text-secondary);border-color:var(--border-light)}
+.btn-secondary:hover{color:var(--text-primary);border-color:var(--text-secondary);background:var(--bg-card)}
+.btn-gold{background:linear-gradient(135deg,var(--accent-gold),#a07810);color:#000;border-color:var(--accent-gold)}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 6px 20px var(--accent-gold-glow)}
+
+/* START SCREEN */
+#start-screen{background:radial-gradient(ellipse at 50% 20%,var(--bg-tertiary),var(--bg-primary));padding:20px}
+.start-content{width:100%;max-width:800px;text-align:center}
+.game-title{font-family:var(--font-cn);font-size:clamp(2.5rem,7vw,4.5rem);background:linear-gradient(135deg,var(--accent-gold),#f0d060,var(--accent-gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:0.15em;margin-bottom:4px;text-shadow:none}
+.game-subtitle{font-size:clamp(0.85rem,2vw,1.1rem);color:var(--text-secondary);letter-spacing:0.3em;margin-bottom:32px;font-weight:300}
+.game-subtitle::before,.game-subtitle::after{content:'——';margin:0 8px;color:var(--accent-gold);opacity:0.5}
+
+.section-label{font-family:var(--font-cn);font-size:1.1rem;color:var(--accent-gold);margin-bottom:12px;letter-spacing:0.1em;border-bottom:1px solid var(--border-gold);padding-bottom:8px;display:inline-block}
+.text-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:12px 0 24px}
+.text-card{cursor:pointer;padding:14px 16px;border-radius:var(--radius-sm);border:1px solid var(--border-light);background:var(--bg-card);transition:var(--transition);text-align:left;position:relative;overflow:hidden}
+.text-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent,var(--accent-gold));opacity:0;transition:var(--transition)}
+.text-card:hover{border-color:var(--text-muted);transform:translateY(-1px)}
+.text-card.selected{border-color:var(--accent-gold);background:rgba(212,160,23,0.08);box-shadow:0 0 20px rgba(212,160,23,0.08)}
+.text-card.selected::before{opacity:0.05}
+.text-card .card-title{font-family:var(--font-cn);font-size:1rem;color:var(--text-primary);font-weight:600;position:relative;z-index:1}
+.text-card .card-source{font-size:0.78rem;color:var(--text-muted);margin-top:2px;position:relative;z-index:1}
+.text-card .card-desc{font-size:0.82rem;color:var(--text-secondary);margin-top:4px;font-family:var(--font-cn);position:relative;z-index:1}
+.text-card .card-chars{font-size:0.7rem;color:var(--text-muted);margin-top:4px;position:relative;z-index:1}
+
+.difficulty-select{display:flex;gap:12px;justify-content:center;margin:12px 0 28px}
+.diff-btn{padding:10px 28px;border-radius:var(--radius-sm);border:1px solid var(--border-light);background:var(--bg-card);color:var(--text-secondary);cursor:pointer;font-size:0.95rem;font-family:var(--font-ui);transition:var(--transition);font-weight:500;outline:none}
+.diff-btn:hover{color:var(--text-primary);border-color:var(--text-muted)}
+.diff-btn.active{background:var(--bg-tertiary);border-color:var(--accent-gold);color:var(--accent-gold);box-shadow:0 0 15px rgba(212,160,23,0.1)}
+.diff-btn .diff-speed{display:block;font-size:0.7rem;font-weight:400;margin-top:2px;color:var(--text-muted)}
+.diff-btn.active .diff-speed{color:var(--accent-gold);opacity:0.7}
+.diff-btn[data-diff="easy"].active{border-color:var(--accent-jade);color:var(--accent-jade)}
+.diff-btn[data-diff="hard"].active{border-color:var(--accent-red);color:var(--accent-red)}
+
+.high-score{font-size:0.85rem;color:var(--text-muted);margin-top:20px}
+.high-score span{color:var(--accent-gold);font-weight:600}
+
+/* GAME SCREEN */
+#game-screen{background:var(--bg-primary);padding:0;align-items:stretch}
+#game-header{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--bg-secondary);border-bottom:1px solid var(--border-light);min-height:52px;gap:8px}
+#game-header .passage-title{font-family:var(--font-cn);font-size:clamp(0.85rem,2vw,1.1rem);color:var(--accent-gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.header-stats{display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center}
+.header-stat{font-size:clamp(0.7rem,1.5vw,0.85rem);color:var(--text-secondary);white-space:nowrap}
+.header-stat span{color:var(--text-primary);font-weight:600}
+.header-stat .stat-score{color:var(--accent-gold)}
+.header-stat .stat-wpm{color:var(--accent-jade)}
+.header-stat .stat-acc{color:var(--text-primary)}
+.btn-icon{width:36px;height:36px;border-radius:50%;border:1px solid var(--border-light);background:var(--bg-card);color:var(--text-secondary);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.1rem;transition:var(--transition);outline:none;flex-shrink:0}
+.btn-icon:hover{background:var(--bg-tertiary);color:var(--text-primary);border-color:var(--text-muted)}
+
+#game-area{flex:1;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,var(--bg-secondary),var(--bg-primary))}
+#game-area::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.015'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");pointer-events:none;opacity:0.3}
+#fragment-container{position:absolute;inset:0;pointer-events:none}
+#particle-container{position:absolute;inset:0;pointer-events:none;z-index:10}
+
+/* FALLING FRAGMENT */
+.fragment{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:2px;align-items:center;justify-content:center;padding:8px 20px;border-radius:var(--radius-sm);background:rgba(22,22,42,0.85);border:1px solid var(--border-light);white-space:nowrap;opacity:0;transition:opacity 0.4s ease;box-shadow:0 4px 20px rgba(0,0,0,0.3)}
+.fragment.visible{opacity:1}
+.fragment.active-frag{border-color:rgba(212,160,23,0.3);box-shadow:0 4px 25px rgba(212,160,23,0.05),0 4px 20px rgba(0,0,0,0.3)}
+.fragment .char{display:inline-flex;align-items:center;justify-content:center;width:clamp(32px,5vw,48px);height:clamp(40px,6vw,56px);font-family:var(--font-cn);font-size:clamp(1.2rem,3.5vw,2rem);color:var(--text-primary);border-radius:4px;transition:color 0.2s ease,background 0.2s ease,transform 0.15s ease;position:relative}
+.fragment .char.matched{color:var(--accent-jade);text-shadow:0 0 12px var(--accent-jade-glow)}
+.fragment .char.active{color:var(--accent-gold);transform:scale(1.1);text-shadow:0 0 20px var(--accent-gold-glow)}
+.fragment .char.active::after{content:'';position:absolute;bottom:2px;left:10%;right:10%;height:2px;background:var(--accent-gold);border-radius:1px;box-shadow:0 0 8px var(--accent-gold-glow);animation:cursorPulse 0.8s ease-in-out infinite}
+.fragment .char.wrong{color:var(--accent-red);text-shadow:0 0 15px var(--accent-red-glow);animation:shake 0.3s ease}
+
+@keyframes cursorPulse{0%,100%{opacity:1}50%{opacity:0.3}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes fadeScale{0%{opacity:0;transform:scale(0.5)}100%{opacity:1;transform:scale(1)}}
+
+/* GAME FOOTER */
+#game-footer{flex-shrink:0;padding:10px 16px 16px;background:var(--bg-secondary);border-top:1px solid var(--border-light)}
+.footer-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.footer-stats{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.lives{font-size:1.1rem;letter-spacing:2px}
+.lives .life{color:var(--accent-red);text-shadow:0 0 8px var(--accent-red-glow)}
+.lives .life.lost{color:var(--text-muted);text-shadow:none}
+.combo-display{font-size:0.85rem;color:var(--text-secondary)}
+.combo-display span{color:var(--accent-gold);font-weight:600}
+.combo-display.high-combo span{color:#ff6b00;text-shadow:0 0 10px rgba(255,107,0,0.4)}
+.progress-wrap{flex:1;min-width:80px;max-width:200px}
+.progress-bar{width:100%;height:4px;background:var(--bg-tertiary);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent-jade),var(--accent-gold));border-radius:2px;transition:width 0.4s ease;width:0%}
+.progress-label{font-size:0.7rem;color:var(--text-muted);margin-top:4px;text-align:right}
+#text-input{width:100%;padding:12px 18px;border-radius:var(--radius-sm);border:1px solid var(--border-light);background:var(--bg-tertiary);color:var(--text-primary);font-size:clamp(1rem,3vw,1.3rem);font-family:var(--font-cn);outline:none;transition:var(--transition);letter-spacing:0.05em}
+#text-input:focus{border-color:var(--accent-gold);box-shadow:0 0 20px rgba(212,160,23,0.08)}
+#text-input::placeholder{color:var(--text-muted);font-size:0.9rem}
+#text-input.error{border-color:var(--accent-red);box-shadow:0 0 15px var(--accent-red-glow);animation:shake 0.3s ease}
+
+/* GAME OVER SCREEN */
+#gameover-screen{background:radial-gradient(ellipse at 50% 30%,var(--bg-tertiary),var(--bg-primary))}
+.gameover-content{width:100%;max-width:480px;text-align:center;animation:fadeScale 0.4s ease}
+.gameover-content h2{font-family:var(--font-cn);font-size:clamp(1.8rem,5vw,2.8rem);margin-bottom:4px;letter-spacing:0.1em}
+.gameover-content .result-sub{font-size:0.9rem;color:var(--text-secondary);margin-bottom:24px}
+.gameover-content .result-title-win{color:var(--accent-gold);text-shadow:0 0 30px var(--accent-gold-glow)}
+.gameover-content .result-title-lose{color:var(--text-primary)}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:28px}
+.stat-card{background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius-sm);padding:16px 8px;text-align:center;transition:var(--transition)}
+.stat-card .stat-val{display:block;font-size:1.6rem;font-weight:700;color:var(--accent-gold);font-family:var(--font-cn)}
+.stat-card .stat-val.val-score{color:var(--accent-gold)}
+.stat-card .stat-val.val-wpm{color:var(--accent-jade)}
+.stat-card .stat-val.val-acc{color:var(--text-primary)}
+.stat-card .stat-val.val-combo{color:#ff6b00}
+.stat-card .stat-label{font-size:0.75rem;color:var(--text-muted);margin-top:4px;display:block}
+.new-record{color:var(--accent-gold);font-size:1.1rem;margin-bottom:20px;animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.7;transform:scale(1.05)}}
+.gameover-buttons{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* PARTICLES */
+.particle{position:absolute;border-radius:50%;pointer-events:none;z-index:100;transition:transform 0.8s cubic-bezier(0.25,0.46,0.45,0.94),opacity 0.8s ease;opacity:1}
+
+.hidden{display:none!important}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--text-muted);border-radius:2px}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .text-cards{grid-template-columns:1fr 1fr;gap:8px}
+  .text-card{padding:10px 12px}
+  .text-card .card-title{font-size:0.9rem}
+  .text-card .card-desc{font-size:0.75rem}
+  .difficulty-select{gap:8px}
+  .diff-btn{padding:8px 16px;font-size:0.85rem}
+  .header-stats{gap:8px}
+  .header-stat{font-size:0.7rem}
+  #game-header{padding:8px 10px;min-height:44px}
+  #game-footer{padding:8px 10px 12px}
+  .fragment{padding:6px 12px;gap:1px}
+  .fragment .char{width:clamp(26px,7vw,36px);height:clamp(34px,9vw,44px);font-size:clamp(1rem,4.5vw,1.4rem)}
+  .stats-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat-card{padding:12px 6px}
+  .stat-card .stat-val{font-size:1.2rem}
+  .gameover-content{padding:0 12px}
+  .gameover-buttons{gap:8px}
+  .gameover-buttons .btn{padding:10px 18px;font-size:0.85rem}
+  .overlay-content{padding:28px 20px}
+  #text-input{padding:10px 14px;font-size:1rem}
+}
+@media(max-width:380px){
+  .text-cards{grid-template-columns:1fr}
+  .header-stat{font-size:0.6rem}
+  .game-title{font-size:2rem}
+}
+</style>
+</head>
+<body>
+<a href="../index.html" style="position:fixed;top:10px;left:10px;z-index:99999;background:rgba(0,0,0,0.55);color:#fff;padding:5px 12px;border-radius:6px;text-decoration:none;font-size:13px;font-family:'Microsoft YaHei','PingFang SC',sans-serif;border:1px solid rgba(255,255,255,0.12);opacity:0.7;transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.7'">← 返回大厅</a>
+
+<div id="app">
+
+<!-- START SCREEN -->
+<div id="start-screen" class="screen active">
+  <div class="start-content">
+    <div class="game-title">打字春秋</div>
+    <div class="game-subtitle">中文经典</div>
+    <div class="section-label">选择篇章</div>
+    <div class="text-cards" id="text-cards"></div>
+    <div class="section-label">选择难度</div>
+    <div class="difficulty-select" id="difficulty-select">
+      <button class="diff-btn" data-diff="easy">简单<span class="diff-speed">慢速下落</span></button>
+      <button class="diff-btn active" data-diff="medium">普通<span class="diff-speed">中速下落</span></button>
+      <button class="diff-btn" data-diff="hard">困难<span class="diff-speed">快速下落</span></button>
+    </div>
+    <button class="btn btn-primary" id="start-btn" style="font-size:1.1rem;padding:14px 48px">开始游戏</button>
+    <div class="high-score">最高分: <span id="start-highscore">—</span></div>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen" class="screen">
+  <div id="game-header">
+    <div class="passage-title" id="passage-title">篇章名称</div>
+    <div class="header-stats">
+      <span class="header-stat">分数 <span class="stat-score" id="hud-score">0</span></span>
+      <span class="header-stat">WPM <span class="stat-wpm" id="hud-wpm">0</span></span>
+      <span class="header-stat">准确 <span class="stat-acc" id="hud-acc">100%</span></span>
+    </div>
+    <button class="btn-icon" id="pause-btn" title="暂停">⏸</button>
+  </div>
+  <div id="game-area">
+    <div id="fragment-container"></div>
+    <div id="particle-container"></div>
+  </div>
+  <div id="game-footer">
+    <div class="footer-row">
+      <div class="footer-stats">
+        <div class="lives" id="lives-display"></div>
+        <div class="combo-display" id="combo-display">连击 <span id="combo-count">0</span>x</div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="progress-label" id="progress-label">0 / 0</div>
+      </div>
+    </div>
+    <input type="text" id="text-input" placeholder="在此输入汉字..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" autofocus>
+  </div>
+</div>
+
+<!-- GAME OVER SCREEN -->
+<div id="gameover-screen" class="screen">
+  <div class="gameover-content">
+    <h2 id="result-title">游戏结束</h2>
+    <div class="result-sub" id="result-sub">再接再厉！</div>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-val val-score" id="final-score">0</span><span class="stat-label">最终分数</span></div>
+      <div class="stat-card"><span class="stat-val val-wpm" id="final-wpm">0</span><span class="stat-label">最高 WPM</span></div>
+      <div class="stat-card"><span class="stat-val val-acc" id="final-acc">0%</span><span class="stat-label">准确率</span></div>
+      <div class="stat-card"><span class="stat-val val-combo" id="final-combo">0</span><span class="stat-label">最大连击</span></div>
+      <div class="stat-card"><span class="stat-val val-score" id="final-chars">0</span><span class="stat-label">已输入字数</span></div>
+      <div class="stat-card"><span class="stat-val val-wpm" id="final-progress">0/0</span><span class="stat-label">完成进度</span></div>
+    </div>
+    <div class="new-record hidden" id="new-record">🏆 新纪录!</div>
+    <div class="gameover-buttons">
+      <button class="btn btn-primary" id="replay-btn">再玩一次</button>
+      <button class="btn btn-gold hidden" id="next-btn">下一篇</button>
+      <button class="btn btn-secondary" id="menu-btn">返回菜单</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE OVERLAY -->
+<div class="overlay" id="pause-overlay">
+  <div class="overlay-content">
+    <h2>暂停</h2>
+    <p style="color:var(--text-secondary);margin-bottom:24px">休息一下，准备好了再继续</p>
+    <button class="btn btn-primary" id="resume-btn" style="margin-bottom:12px;width:100%">继续游戏</button>
+    <button class="btn btn-secondary" id="quit-btn" style="width:100%">返回主菜单</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================
+   PASSAGE DATA - 经典中文篇章
+   ============================================ */
+const PASSAGES = [
+  {
+    id:'lunyu',
+    title:'论语·学而篇',
+    source:'孔子',
+    desc:'学而时习之，不亦说乎？',
+    fragments:['学而时习之','不亦说乎','有朋自远方来','不亦乐乎','人不知而不愠','不亦君子乎']
+  },
+  {
+    id:'sanzijing',
+    title:'三字经（选）',
+    source:'王应麟',
+    desc:'人之初，性本善。性相近，习相远。',
+    fragments:['人之初','性本善','性相近','习相远','苟不教','性乃迁','教之道','贵以专','昔孟母','择邻处','子不学','断机杼']
+  },
+  {
+    id:'qianziwen',
+    title:'千字文（选）',
+    source:'周兴嗣',
+    desc:'天地玄黄，宇宙洪荒。日月盈昃，辰宿列张。',
+    fragments:['天地玄黄','宇宙洪荒','日月盈昃','辰宿列张','寒来暑往','秋收冬藏','闰余成岁','律吕调阳','云腾致雨','露结为霜']
+  },
+  {
+    id:'loushiming',
+    title:'陋室铭',
+    source:'刘禹锡',
+    desc:'山不在高，有仙则名。水不在深，有龙则灵。',
+    fragments:['山不在高','有仙则名','水不在深','有龙则灵','斯是陋室','惟吾德馨','苔痕上阶绿','草色入帘青','谈笑有鸿儒','往来无白丁','可以调素琴','阅金经','无丝竹之乱耳','无案牍之劳形','南阳诸葛庐','西蜀子云亭','何陋之有']
+  },
+  {
+    id:'ailian',
+    title:'爱莲说（选）',
+    source:'周敦颐',
+    desc:'出淤泥而不染，濯清涟而不妖。',
+    fragments:['水陆草木之花','可爱者甚蕃','晋陶渊明独爱菊','自李唐来','世人甚爱牡丹','予独爱莲之出淤泥而不染','濯清涟而不妖','中通外直','不蔓不枝','香远益清','亭亭净植','可远观而不可亵玩焉']
+  },
+  {
+    id:'zhuzi',
+    title:'朱子家训（选）',
+    source:'朱柏庐',
+    desc:'黎明即起，洒扫庭除。一粥一饭，当思来处不易。',
+    fragments:['黎明即起','洒扫庭除','要内外整洁','既昏便息','关锁门户','必亲自检点','一粥一饭','当思来处不易','半丝半缕','恒念物力维艰','宜未雨而绸缪','毋临渴而掘井']
+  },
+  {
+    id:'qiangjinjiu',
+    title:'将进酒（选）',
+    source:'李白',
+    desc:'君不见黄河之水天上来，奔流到海不复回。',
+    fragments:['君不见黄河之水天上来','奔流到海不复回','君不见高堂明镜悲白发','朝如青丝暮成雪','人生得意须尽欢','莫使金樽空对月','天生我材必有用','千金散尽还复来','烹羊宰牛且为乐','会须一饮三百杯']
+  }
+];
+
+/* ============================================
+   AUDIO SYSTEM (Web Audio API)
+   ============================================ */
+const Audio = {
+  ctx:null,
+  _init(){
+    if(!this.ctx){
+      const C=window.AudioContext||window.webkitAudioContext;
+      if(!C)return;
+      this.ctx=new C();
+    }
+    if(this.ctx.state==='suspended')this.ctx.resume();
+  },
+  _tone(freq,dur,type='sine',vol=0.15){
+    if(!this.ctx)return;
+    try{
+      const o=this.ctx.createOscillator();
+      const g=this.ctx.createGain();
+      o.type=type;o.frequency.setValueAtTime(freq,this.ctx.currentTime);
+      g.gain.setValueAtTime(vol,this.ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001,this.ctx.currentTime+dur);
+      o.connect(g);g.connect(this.ctx.destination);
+      o.start();o.stop(this.ctx.currentTime+dur);
+    }catch(e){}
+  },
+  correct(){this._tone(880,0.08,'sine',0.12)},
+  wrong(){this._tone(180,0.15,'sawtooth',0.08)},
+  complete(){
+    this._tone(523,0.1,'sine',0.1);
+    setTimeout(()=>this._tone(659,0.1,'sine',0.1),80);
+    setTimeout(()=>this._tone(784,0.2,'sine',0.12),160);
+  },
+  loseLife(){
+    this._tone(400,0.12,'sine',0.12);
+    setTimeout(()=>this._tone(300,0.12,'sine',0.1),120);
+    setTimeout(()=>this._tone(200,0.25,'sine',0.1),240);
+  },
+  gameOver(){
+    this._tone(400,0.15,'sine',0.1);
+    setTimeout(()=>this._tone(350,0.15,'sine',0.1),150);
+    setTimeout(()=>this._tone(300,0.15,'sine',0.1),300);
+    setTimeout(()=>this._tone(180,0.35,'sine',0.1),450);
+  },
+  victory(){
+    this._tone(523,0.12,'sine',0.1);
+    setTimeout(()=>this._tone(659,0.12,'sine',0.1),100);
+    setTimeout(()=>this._tone(784,0.12,'sine',0.1),200);
+    setTimeout(()=>this._tone(1047,0.35,'sine',0.12),300);
+  }
+};
+
+/* ============================================
+   GAME STATE
+   ============================================ */
+const DIFFICULTIES={
+  easy:{speed:28,label:'简单'},
+  medium:{speed:44,label:'普通'},
+  hard:{speed:67,label:'困难'}
+};
+const BASE_SCORE=10;
+const FRAGMENT_BONUS=50;
+const MAX_LIVES=3;
+const MAX_VISIBLE_FRAGMENTS=2;
+const STORAGE_KEY='dzcq_highscores_v2';
+
+let state={
+  screen:'start',
+  passageIdx:0,
+  difficulty:'medium',
+  score:0,
+  combo:0,
+  maxCombo:0,
+  lives:MAX_LIVES,
+  correctChars:0,
+  totalAttempts:0,
+  startTime:0,
+  elapsed:0,
+  fragmentIdx:0,
+  activeFrags:[],
+  completedFrags:0,
+  totalFrags:0,
+  isOver:false,
+  isComplete:false,
+  paused:false,
+  animId:null,
+  lastTime:0
+};
+
+/* ============================================
+   DOM REFS
+   ============================================ */
+const $=(id)=>document.getElementById(id);
+const dom={
+  start:$('start-screen'),
+  game:$('game-screen'),
+  gameover:$('gameover-screen'),
+  pauseOverlay:$('pause-overlay'),
+  textCards:$('text-cards'),
+  diffBtns:document.querySelectorAll('.diff-btn'),
+  startBtn:$('start-btn'),
+  startHighscore:$('start-highscore'),
+  passageTitle:$('passage-title'),
+  hudScore:$('hud-score'),
+  hudWpm:$('hud-wpm'),
+  hudAcc:$('hud-acc'),
+  livesDisplay:$('lives-display'),
+  comboDisplay:$('combo-display'),
+  comboCount:$('combo-count'),
+  progressFill:$('progress-fill'),
+  progressLabel:$('progress-label'),
+  fragmentContainer:$('fragment-container'),
+  particleContainer:$('particle-container'),
+  textInput:$('text-input'),
+  pauseBtn:$('pause-btn'),
+  resumeBtn:$('resume-btn'),
+  quitBtn:$('quit-btn'),
+  gameArea:$('game-area'),
+  resultTitle:$('result-title'),
+  resultSub:$('result-sub'),
+  finalScore:$('final-score'),
+  finalWpm:$('final-wpm'),
+  finalAcc:$('final-acc'),
+  finalCombo:$('final-combo'),
+  finalChars:$('final-chars'),
+  finalProgress:$('final-progress'),
+  newRecord:$('new-record'),
+  replayBtn:$('replay-btn'),
+  nextBtn:$('next-btn'),
+  menuBtn:$('menu-btn')
+};
+
+/* ============================================
+   HIGH SCORE
+   ============================================ */
+function getHighScores(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||{}}catch(e){return {}}
+}
+function getHighScore(pId,diff){
+  const s=getHighScores();
+  return s[pId+'_'+diff]||0;
+}
+function setHighScore(pId,diff,score){
+  const s=getHighScores();
+  const k=pId+'_'+diff;
+  if(score>(s[k]||0)){s[k]=score;try{localStorage.setItem(STORAGE_KEY,JSON.stringify(s))}catch(e){}return true}
+  return false;
+}
+
+/* ============================================
+   SCREEN MANAGEMENT
+   ============================================ */
+function showScreen(name){
+  state.screen=name;
+  document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
+  if(name==='start')dom.start.classList.add('active');
+  else if(name==='game')dom.game.classList.add('active');
+  else if(name==='gameover')dom.gameover.classList.add('active');
+}
+function showPause(v){
+  dom.pauseOverlay.classList.toggle('active',v);
+  state.paused=v;
+  dom.textInput.disabled=v;
+  if(!v)setTimeout(()=>dom.textInput.focus(),50);
+}
+
+/* ============================================
+   FRAGMENT MANAGEMENT
+   ============================================ */
+function createFragmentDOM(frag){
+  const el=document.createElement('div');
+  el.className='fragment';
+  frag.chars.forEach((c,i)=>{
+    const span=document.createElement('span');
+    span.className='char'+(i===0?' active':'');
+    span.textContent=c.char;
+    el.appendChild(span);
+    c.el=span;
+  });
+  dom.fragmentContainer.appendChild(el);
+  frag.el=el;
+  // trigger fade-in
+  requestAnimationFrame(()=>{el.classList.add('visible')});
+}
+
+function spawnFragment(){
+  if(state.isOver)return null;
+  const passage=PASSAGES[state.passageIdx];
+  if(state.fragmentIdx>=passage.fragments.length)return null;
+  const text=passage.fragments[state.fragmentIdx++];
+  const chars=text.split('').map(c=>({char:c,matched:false,el:null}));
+  const speed=DIFFICULTIES[state.difficulty].speed;
+  const frag={
+    text,chars,
+    matchedCount:0,
+    y:-80,
+    speed:speed+Math.random()*4-2, // slight randomness
+    completed:false,
+    el:null
+  };
+  createFragmentDOM(frag);
+  state.activeFrags.push(frag);
+  if(state.activeFrags.length===1)frag.el.classList.add('active-frag');
+  return frag;
+}
+
+function getActiveFragment(){
+  // The first non-completed fragment is the active one
+  for(const f of state.activeFrags){
+    if(!f.completed)return f;
+  }
+  return null;
+}
+
+function getNextCharIndex(frag){
+  for(let i=0;i<frag.chars.length;i++){
+    if(!frag.chars[i].matched)return i;
+  }
+  return -1;
+}
+
+function removeFragment(frag){
+  if(frag.el&&frag.el.parentNode){
+    frag.el.style.opacity='0';
+    setTimeout(()=>{
+      if(frag.el&&frag.el.parentNode)frag.el.remove();
+    },300);
+  }
+  state.activeFrags=state.activeFrags.filter(f=>f!==frag);
+}
+
+function clearFragment(frag){
+  if(state.isOver)return;
+  if(frag.completed)return;
+  frag.completed=true;
+  // particles
+  const rect=frag.el.getBoundingClientRect();
+  const areaRect=dom.gameArea.getBoundingClientRect();
+  const cx=rect.left+rect.width/2-areaRect.left;
+  const cy=rect.top+rect.height/2-areaRect.top;
+  createParticles(cx,cy,25);
+  // Play sound
+  Audio.complete();
+  // Score bonus
+  const bonus=FRAGMENT_BONUS*Math.max(1,state.combo);
+  state.score+=bonus;
+  state.completedFrags++;
+  updateHUD();
+  // Animate out
+  frag.el.style.transition='transform 0.4s ease,opacity 0.4s ease';
+  frag.el.style.transform='translateX(-50%) translateY(-30px) scale(0.8)';
+  frag.el.style.opacity='0';
+  setTimeout(()=>removeFragment(frag),400);
+  // Check completion
+  if(state.completedFrags>=state.totalFrags){
+    endGame(true);
+    return;
+  }
+  // Spawn next after short delay
+  setTimeout(()=>{
+    const next=spawnFragment();
+    if(next){
+      // Mark as active fragment
+      updateActiveFragment();
+    }
+    updateProgress();
+  },300);
+  updateProgress();
+}
+
+function updateActiveFragment(){
+  state.activeFrags.forEach(f=>{
+    if(f.el)f.el.classList.remove('active-frag');
+  });
+  const active=getActiveFragment();
+  if(active&&active.el)active.el.classList.add('active-frag');
+}
+
+/* ============================================
+   PARTICLES
+   ============================================ */
+function createParticles(cx,cy,count){
+  const colors=['#d4a017','#c41e3a','#ffd700','#ff6b35','#f0d060','#3a9b6e'];
+  for(let i=0;i<count;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    const color=colors[Math.floor(Math.random()*colors.length)];
+    const angle=(Math.PI*2*i)/count+(Math.random()-0.5)*0.5;
+    const dist=50+Math.random()*120;
+    const dx=Math.cos(angle)*dist;
+    const dy=Math.sin(angle)*dist;
+    const size=3+Math.random()*7;
+    p.style.cssText=`left:${cx}px;top:${cy}px;width:${size}px;height:${size}px;background:${color};box-shadow:0 0 ${size+2}px ${color}`;
+    dom.particleContainer.appendChild(p);
+    requestAnimationFrame(()=>{
+      p.style.transform=`translate(${dx}px,${dy}px)`;
+      p.style.opacity='0';
+    });
+    setTimeout(()=>{if(p.parentNode)p.remove()},900);
+  }
+}
+
+/* ============================================
+   HUD UPDATES
+   ============================================ */
+function updateHUD(){
+  dom.hudScore.textContent=state.score;
+  // WPM
+  if(state.elapsed>0){
+    const wpm=Math.round(state.correctChars/(state.elapsed/60));
+    dom.hudWpm.textContent=wpm;
+  }else{
+    dom.hudWpm.textContent='0';
+  }
+  // Accuracy
+  if(state.totalAttempts>0){
+    const acc=Math.round(state.correctChars/state.totalAttempts*100);
+    dom.hudAcc.textContent=acc+'%';
+  }else{
+    dom.hudAcc.textContent='100%';
+  }
+  // Lives
+  let livesHtml='';
+  for(let i=0;i<MAX_LIVES;i++){
+    livesHtml+='<span class="life'+(i>=state.lives?' lost':'')+'">&#10084;</span>';
+  }
+  dom.livesDisplay.innerHTML=livesHtml;
+  // Combo
+  dom.comboCount.textContent=state.combo;
+  dom.comboDisplay.classList.toggle('high-combo',state.combo>=10);
+  // Progress
+  updateProgress();
+}
+
+function updateProgress(){
+  const pct=state.totalFrags>0?state.completedFrags/state.totalFrags*100:0;
+  dom.progressFill.style.width=pct+'%';
+  dom.progressLabel.textContent=state.completedFrags+' / '+state.totalFrags;
+}
+
+/* ============================================
+   INPUT HANDLING
+   ============================================ */
+let isComposing=false;
+let inputLocked=false;
+
+dom.textInput.addEventListener('compositionstart',()=>{isComposing=true});
+dom.textInput.addEventListener('compositionend',(e)=>{
+  isComposing=false;
+  const val=e.data||dom.textInput.value;
+  if(val){
+    for(const ch of val)processInput(ch);
+  }
+  dom.textInput.value='';
+});
+dom.textInput.addEventListener('input',(e)=>{
+  if(isComposing)return;
+  if(inputLocked)return;
+  const val=dom.textInput.value;
+  if(val){
+    processInput(val);
+    dom.textInput.value='';
+  }
+});
+dom.textInput.addEventListener('keydown',(e)=>{
+  if(e.key==='Escape'){e.preventDefault();togglePause()}
+});
+
+function processInput(text){
+  if(state.isOver||state.paused)return;
+  Audio._init();
+  const active=getActiveFragment();
+  if(!active)return;
+  const idx=getNextCharIndex(active);
+  if(idx===-1)return;
+  const expected=active.chars[idx].char;
+  state.totalAttempts++;
+  if(text===expected){
+    // Correct
+    active.chars[idx].matched=true;
+    active.chars[idx].el.classList.remove('active');
+    active.chars[idx].el.classList.add('matched');
+    active.matchedCount++;
+    state.correctChars++;
+    state.combo++;
+    if(state.combo>state.maxCombo)state.maxCombo=state.combo;
+    state.score+=BASE_SCORE*state.combo;
+    Audio.correct();
+    // Check if fragment complete
+    if(active.matchedCount>=active.chars.length){
+      // Small delay then clear
+      setTimeout(()=>clearFragment(active),150);
+    }else{
+      // Highlight next char
+      const nextIdx=getNextCharIndex(active);
+      if(nextIdx!==-1&&active.chars[nextIdx].el){
+        active.chars[nextIdx].el.classList.add('active');
+      }
+    }
+    updateHUD();
+  }else{
+    // Wrong
+    state.combo=0;
+    Audio.wrong();
+    dom.textInput.classList.add('error');
+    setTimeout(()=>dom.textInput.classList.remove('error'),300);
+    // Visual feedback on the active character
+    if(active.chars[idx]&&active.chars[idx].el){
+      active.chars[idx].el.classList.add('wrong');
+      setTimeout(()=>active.chars[idx].el.classList.remove('wrong'),300);
+    }
+    updateHUD();
+  }
+}
+
+/* ============================================
+   GAME OVER / COMPLETE
+   ============================================ */
+function endGame(complete){
+  state.isOver=true;
+  state.isComplete=complete;
+  if(state.animId){cancelAnimationFrame(state.animId);state.animId=null}
+  dom.textInput.blur();
+  dom.textInput.disabled=true;
+  // Save high score
+  const passage=PASSAGES[state.passageIdx];
+  const isNew=setHighScore(passage.id,state.difficulty,state.score);
+  // Calculate final stats
+  const elapsed=state.elapsed||1;
+  const wpm=Math.round(state.correctChars/(elapsed/60));
+  const acc=state.totalAttempts>0?Math.round(state.correctChars/state.totalAttempts*100):100;
+  // Show game over screen
+  setTimeout(()=>{
+    showScreen('gameover');
+    if(complete){
+      dom.resultTitle.textContent='通关成功';
+      dom.resultTitle.className='result-title-win';
+      dom.resultSub.textContent='精彩！你完成了整篇经典！';
+      Audio.victory();
+    }else{
+      dom.resultTitle.textContent='游戏结束';
+      dom.resultTitle.className='result-title-lose';
+      dom.resultSub.textContent='再接再厉，继续加油！';
+      Audio.gameOver();
+    }
+    dom.finalScore.textContent=state.score;
+    dom.finalWpm.textContent=wpm;
+    dom.finalAcc.textContent=acc+'%';
+    dom.finalCombo.textContent=state.maxCombo;
+    dom.finalChars.textContent=state.correctChars;
+    dom.finalProgress.textContent=state.completedFrags+'/'+state.totalFrags;
+    dom.newRecord.classList.toggle('hidden',!isNew);
+    // Show/hide next button
+    if(complete&&state.passageIdx<PASSAGES.length-1){
+      dom.nextBtn.classList.remove('hidden');
+    }else{
+      dom.nextBtn.classList.add('hidden');
+    }
+  },500);
+}
+
+/* ============================================
+   GAME LOOP
+   ============================================ */
+function gameLoop(timestamp){
+  if(state.isOver)return;
+  if(state.paused){
+    state.lastTime=0;
+    state.animId=requestAnimationFrame(gameLoop);
+    return;
+  }
+  if(!state.lastTime)state.lastTime=timestamp;
+  const dt=Math.min((timestamp-state.lastTime)/1000,0.05);
+  state.lastTime=timestamp;
+  state.elapsed+=dt;
+  // Move fragments
+  const toRemove=[];
+  for(const frag of state.activeFrags){
+    if(frag.completed)continue;
+    frag.y+=frag.speed*dt;
+    if(frag.el){
+      frag.el.style.transform='translateX(-50%) translateY('+frag.y+'px)';
+    }
+    const areaH=dom.gameArea.clientHeight;
+    if(frag.y>areaH-40){
+      toRemove.push(frag);
+    }
+  }
+  // Handle fragments that reached bottom (lose life)
+  if(toRemove.length>0){
+    const frag=toRemove[0];
+    frag.completed=true;
+    state.lives--;
+    Audio.loseLife();
+    dom.gameArea.style.transition='background-color 0.3s ease';
+    dom.gameArea.style.backgroundColor='rgba(196,30,58,0.08)';
+    setTimeout(()=>{dom.gameArea.style.backgroundColor='transparent'},300);
+    // Remove all active fragments
+    const deadFrags=[...state.activeFrags];
+    for(const f of deadFrags){
+      f.completed=true;
+      removeFragment(f);
+    }
+    state.activeFrags=[];
+    if(state.lives<=0){endGame(false);return;}
+    // Respawn after delay
+    setTimeout(()=>{
+      if(!state.isOver&&state.fragmentIdx<state.totalFrags){
+        spawnFragment();
+        updateActiveFragment();
+        updateProgress();
+      }
+    },500);
+    updateHUD();
+    updateProgress();
+  }
+  updateHUD();
+  state.animId=requestAnimationFrame(gameLoop);
+}
+
+function togglePause(){
+  if(state.isOver)return;
+  if(state.paused){
+    showPause(false);
+    state.lastTime=0;
+    dom.textInput.focus();
+  }else{
+    showPause(true);
+  }
+}
+
+/* ============================================
+   GAME INIT / START
+   ============================================ */
+function startGame(){
+  Audio._init();
+  const passage=PASSAGES[state.passageIdx];
+  // Reset state
+  state.score=0;
+  state.combo=0;
+  state.maxCombo=0;
+  state.lives=MAX_LIVES;
+  state.correctChars=0;
+  state.totalAttempts=0;
+  state.elapsed=0;
+  state.fragmentIdx=0;
+  state.activeFrags=[];
+  state.completedFrags=0;
+  state.totalFrags=passage.fragments.length;
+  state.isOver=false;
+  state.isComplete=false;
+  state.paused=false;
+  state.lastTime=0;
+  inputLocked=false;
+  dom.textInput.disabled=false;
+  dom.textInput.value='';
+  // Clear fragment container
+  dom.fragmentContainer.innerHTML='';
+  dom.particleContainer.innerHTML='';
+  // Set title
+  dom.passageTitle.textContent=passage.title;
+  // Show game screen
+  showScreen('game');
+  updateHUD();
+  // Spawn first fragment
+  spawnFragment();
+  updateActiveFragment();
+  updateProgress();
+  // Start game loop
+  if(state.animId)cancelAnimationFrame(state.animId);
+  state.lastTime=0;
+  state.animId=requestAnimationFrame(gameLoop);
+  // Focus input
+  setTimeout(()=>dom.textInput.focus(),300);
+}
+
+/* ============================================
+   UI SETUP
+   ============================================ */
+function renderTextCards(){
+  dom.textCards.innerHTML='';
+  PASSAGES.forEach((p,i)=>{
+    const card=document.createElement('div');
+    card.className='text-card'+(i===state.passageIdx?' selected':'');
+    card.innerHTML=`
+      <div class="card-title">${p.title}</div>
+      <div class="card-source">${p.source}</div>
+      <div class="card-desc">${p.desc}</div>
+      <div class="card-chars">共 ${p.fragments.length} 段 · ${p.fragments.reduce((s,f)=>s+f.length,0)} 字</div>
+    `;
+    card.addEventListener('click',()=>{
+      document.querySelectorAll('.text-card').forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      state.passageIdx=i;
+      updateHighScoreDisplay();
+    });
+    dom.textCards.appendChild(card);
+  });
+}
+
+function updateHighScoreDisplay(){
+  const p=PASSAGES[state.passageIdx];
+  const hs=getHighScore(p.id,state.difficulty);
+  dom.startHighscore.textContent=hs>0?hs:'—';
+}
+
+/* ============================================
+   EVENT LISTENERS
+   ============================================ */
+// Difficulty buttons
+dom.diffBtns.forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    dom.diffBtns.forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state.difficulty=btn.dataset.diff;
+    updateHighScoreDisplay();
+  });
+});
+
+// Start button
+dom.startBtn.addEventListener('click',startGame);
+
+// Pause / Resume
+dom.pauseBtn.addEventListener('click',togglePause);
+dom.resumeBtn.addEventListener('click',togglePause);
+document.addEventListener('keydown',(e)=>{
+  if(e.key==='Escape'&&state.screen==='game'&&dom.game.classList.contains('active')){
+    togglePause();
+  }
+});
+
+// Quit from pause
+dom.quitBtn.addEventListener('click',()=>{
+  showPause(false);
+  if(state.animId){cancelAnimationFrame(state.animId);state.animId=null}
+  state.isOver=true;
+  dom.fragmentContainer.innerHTML='';
+  dom.particleContainer.innerHTML='';
+  state.activeFrags=[];
+  showScreen('start');
+  renderTextCards();
+  updateHighScoreDisplay();
+});
+
+// Game over buttons
+dom.replayBtn.addEventListener('click',startGame);
+dom.menuBtn.addEventListener('click',()=>{
+  showScreen('start');
+  renderTextCards();
+  updateHighScoreDisplay();
+});
+dom.nextBtn.addEventListener('click',()=>{
+  if(state.passageIdx<PASSAGES.length-1){
+    state.passageIdx++;
+    renderTextCards();
+    startGame();
+  }
+});
+
+// Click game area to focus input
+dom.gameArea.addEventListener('click',()=>{
+  if(!state.isOver&&!state.paused)dom.textInput.focus();
+});
+
+/* ============================================
+   INIT
+   ============================================ */
+function init(){
+  renderTextCards();
+  updateHighScoreDisplay();
+  // Set initial text input state
+  dom.textInput.disabled=true;
+  // Prevent zoom on double tap
+  document.addEventListener('touchend',(e)=>{
+    const now=Date.now();
+    if(now-(document.lastTouch||0)<300)e.preventDefault();
+    document.lastTouch=now;
+  },{passive:false});
+}
+
+init();
+
+})();
+</script>
+</body>
+</html>

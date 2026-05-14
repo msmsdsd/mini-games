@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>文字揭示小游戏</title>
+  <style>
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      margin: 0;
+      background: linear-gradient(135deg, #dbeafe, #fef9c3);
+      color: #111827;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 30px auto;
+      padding: 0 16px;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, .1);
+    }
+
+    .title {
+      font-size: 26px;
+      font-weight: 800;
+      margin-bottom: 20px;
+      color: #1d4ed8;
+      text-align: center;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .controls input[type="text"] {
+      flex: 1;
+      height: 44px;
+      border-radius: 8px;
+      border: 2px solid #93c5fd;
+      padding: 0 12px;
+      font-size: 16px;
+    }
+
+    .btn {
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 8px;
+      border: none;
+      background: #3b82f6;
+      color: white;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .btn:hover {
+      background: #2563eb;
+    }
+
+    .bar {
+      display: flex;
+      gap: 16px;
+      font-size: 15px;
+      color: #374151;
+      margin-bottom: 12px;
+    }
+
+    .msg {
+      min-height: 28px;
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .msg.success {
+      color: #16a34a;
+    }
+
+    .msg.error {
+      color: #dc2626;
+    }
+
+    .progress {
+      width: 100%;
+      height: 12px;
+      background: #f3f4f6;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .progress>div {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #06b6d4);
+      width: 0%;
+      transition: width .3s ease;
+    }
+
+    .history {
+      margin-bottom: 12px;
+      font-size: 14px;
+      color: #374151;
+    }
+
+    .history span {
+      display: inline-block;
+      margin-right: 4px;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+
+    .highlight-success {
+      background: #a7f3d0;
+    }
+
+    /* 匹配成功 */
+    .highlight-repeat {
+      background: #fef08a;
+    }
+
+    /* 重复输入 */
+
+    .text-area {
+      margin-top: 14px;
+      line-height: 2;
+      font-size: 18px;
+      word-break: break-all;
+      white-space: pre-wrap;
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 16px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .segment {
+      margin-bottom: 20px;
+    }
+
+    .seg-header {
+      font-size: 14px;
+      color: #6b7280;
+      margin-bottom: 6px;
+    }
+
+    .ch {
+      display: inline-block;
+      min-width: 1ch;
+      text-align: center;
+      border-bottom: 1px solid #d1d5db;
+      margin: 0 1px;
+      padding: 0 1px;
+    }
+
+    .ch.revealed {
+      border-bottom-color: transparent;
+      color: #111827;
+    }
+
+    .ch.hidden {
+      color: transparent;
+      text-shadow: none;
+    }
+
+    .ch.punct {
+      color: #9ca3af;
+      border-bottom-color: transparent;
+    }
+
+    .ch.highlight {
+      background: #fef08a;
+    }
+
+    /* 本次匹配高亮 */
+    .win {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #10b981;
+      font-size: 16px;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .footer {
+      margin-top: 20px;
+      font-size: 13px;
+      color: #6b7280;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sample-btn {
+      background: #fbbf24;
+      color: #111827;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .sample-btn:hover {
+      background: #f59e0b;
+      color: white;
+    }
+  </style>
+</head>
+
+<body>
+<a href="../../index.html" style="position:fixed;top:10px;left:10px;z-index:99999;background:rgba(0,0,0,0.55);color:#fff;padding:5px 12px;border-radius:6px;text-decoration:none;font-size:13px;font-family:'Microsoft YaHei','PingFang SC',sans-serif;border:1px solid rgba(255,255,255,0.12);opacity:0.7;transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.7'">← 返回大厅</a>
+  <div id="app" class="wrap">
+    <div class="card">
+      <h1 class="title">文字揭示小游戏</h1>
+
+      <div class="controls">
+        <input v-model.trim="query" @keyup.enter="onSearch" placeholder="输入一个词或句子，按 Enter 或点“匹配”" />
+
+        <button class="btn" @click="onSearch">匹配</button>
+        <button class="btn" @click="resetGame">重置</button>
+      </div>
+
+      <div class="bar">
+        <div>尝试次数：<strong>{{ attempts }}</strong></div>
+        <div>已揭示：<strong>{{ revealedCount }}</strong> / {{ revealTarget }}</div>
+      </div>
+
+      <div class="history">
+        历史输入：
+        <span v-for="(h,i) in history" :key="i" :class="{'highlight-success': h.found, 'highlight-repeat': h.repeat}">
+          {{ h.char }}
+        </span>
+      </div>
+
+      <div class="progress">
+        <div :style="{ width: progress + '%' }"></div>
+      </div>
+      <div :class="['msg', messageType]">{{ message }}</div>
+
+      <div class="text-area">
+        <div v-for="(seg,si) in segments" :key="si" class="segment">
+          <div class="seg-header">
+            第 {{ si+1 }} 段，共 {{ seg.totalChars }} 个字（含标点 {{ seg.state.length }} 个字符）
+          </div>
+          <span v-for="(c,i) in seg.state" :key="i" :class="['ch',
+                        c.isPunct ? 'punct' : (c.revealed ? 'revealed' : 'hidden'),
+                        c.highlight ? 'highlight' : '']">
+            <template v-if="c.isPunct">{{ c.char }}</template>
+            <template v-else>{{ c.revealed ? c.char : '＊' }}</template>
+          </span>
+        </div>
+      </div>
+
+      <div class="win" v-if="isWin">🎉 恭喜通关！你共尝试了 {{ attempts }} 次。</div>
+
+      <div class="footer">
+        <span>选择示例：</span>
+        <button v-for="(s,i) in samples" :key="i" class="sample-btn" @click="loadSample(i)">关卡{{ i+1 }}</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script>
+    
+    const { createApp, ref, computed, watch } = Vue;
+    const PUNCT_RE = /[\s\n\t，。！？、；：,.!?:;\-—\(\)（）\[\]【】<>《》“”‘’"'…]/;
+
+    const samples = [
+      '燕子去了，有再来的时候；杨柳枯了，有再青的时候；桃花谢了，有再开的时候。但是，我们的日子为什么一去不复返呢？',
+      '先帝创业未半而中道崩殂，今天下三分，益州疲弊，此诚危急存亡之秋也。然侍卫之臣不懈于内，忠志之士忘身于外者，盖追先帝之殊遇，欲报之于陛下也。诚宜开张圣听，以光先帝遗德，恢弘志士之气，不宜妄自菲薄，引喻失义，以塞忠谏之路也。',
+      `我说道，“爸爸，你走吧。”
+他往车外看了看说，“我买几个橘子去。你就在此地，不要走动。"
+我看那边月台的栅栏外有几个卖东西的等着顾客。走到那边月台，须穿过铁道，须跳下去又爬上去。父亲是一个胖子，走过去自然要费事些。我本来要去的，他不肯，只好让他去。`,
+      `宋国有个农夫正在田里干活，突然一只野兔从草丛中窜出来，撞在田边的树桩上死了。农夫很高兴，捡起野兔回家了。从此，他不再干活，天天守在树桩旁，希望再捡到撞死的野兔。结果，再也没有野兔出现，他的田地却荒芜了。比喻不主动努力，而存万一的侥幸心理，希望得到意外的收获。`,
+      `水调歌头
+苏轼
+明月几时有，把酒问青天；不知天上宫阙，今夕是何年
+我欲乘风归去，又恐琼楼玉宇，高处不胜寒；
+起舞弄清影，何似在人间
+转朱阁，低绮户，照无眠；
+不应有恨，何事长向别时圆
+人有悲欢离合，月有阴晴圆缺此事古难全；
+但愿人长久，千里共婵娟；`,
+      '测试'
+    ];
+
+    createApp({
+      setup() {
+        const text = ref(samples[0]);
+        const segments = ref([]);
+        const attempts = ref(0);
+        const message = ref('');
+        const messageType = ref('');
+        const query = ref('');
+        const history = ref([]); // 每个元素 {char, found, repeat}
+
+        const revealTarget = computed(() => segments.value.flatMap(seg => seg.state).filter(x => !x.isPunct).length);
+        const revealedCount = computed(() => segments.value.flatMap(seg => seg.state).filter(x => !x.isPunct && x.revealed).length);
+        const progress = computed(() => revealTarget.value === 0 ? 0 : Math.round(revealedCount.value / revealTarget.value * 100));
+        const isWin = computed(() => revealTarget.value > 0 && revealedCount.value === revealTarget.value);
+
+        function initFromText(str) {
+          const parts = str.split(/\n+/);
+          segments.value = parts.map(p => {
+            const state = Array.from(p).map(ch => ({
+              char: ch,
+              isPunct: PUNCT_RE.test(ch),
+              revealed: PUNCT_RE.test(ch),
+              highlight: false
+            }));
+            return { state, totalChars: state.filter(x => !x.isPunct).length };
+          });
+          attempts.value = 0;
+          message.value = '';
+          messageType.value = '';
+          query.value = '';
+          history.value = [];
+        }
+
+        function onSearch() {
+          const str = (query.value || '').trim();
+          if (!str) {
+            message.value = '请输入文字';
+            messageType.value = 'error';
+            return;
+          }
+
+          // 检查历史
+          const existed = history.value.find(h => h.char === str);
+          if (existed) {
+            message.value = `“${str}” 已经输入过`;
+            messageType.value = 'error';
+            history.value.forEach(h => h.repeat = (h.char === str));
+            query.value = '';
+            return;
+          }
+
+          // 清除之前文本高亮
+          segments.value.forEach(seg => seg.state.forEach(c => c.highlight = false));
+
+          let found = 0;
+
+          segments.value.forEach(seg => {
+            const chars = seg.state;
+            const textStr = chars.map(c => c.char).join('');
+            let startIndex = 0;
+
+            while (true) {
+              const index = textStr.indexOf(str, startIndex);
+              if (index === -1) break;
+
+              // 将匹配的字符标记为已揭示并高亮
+              for (let i = index; i < index + str.length; i++) {
+                if (!chars[i].isPunct && !chars[i].revealed) {
+                  chars[i].revealed = true;
+                  chars[i].highlight = true;
+                  found++;
+                } else if (!chars[i].isPunct && chars[i].revealed) {
+                  chars[i].highlight = true; // 已揭示的也高亮显示
+                }
+              }
+
+              startIndex = index + str.length;
+            }
+          });
+
+          history.value.push({ char: str, found: found > 0, repeat: false });
+          attempts.value++;
+          message.value = found > 0 ? `匹配到 ${found} 处` : '暂无匹配';
+          messageType.value = found > 0 ? 'success' : 'error';
+          query.value = '';
+        }
+
+
+
+        function resetGame() { initFromText(text.value); }
+        function loadSample(i) { text.value = samples[i] || samples[0]; initFromText(text.value); }
+
+        watch(text, (v) => initFromText(v), { immediate: true });
+
+        return { samples, text, segments, attempts, message, messageType, query, revealTarget, revealedCount, progress, isWin, onSearch, resetGame, loadSample, history };
+      }
+    }).mount('#app');
+  </script>
+</body>
+
+</html>

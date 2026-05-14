@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>魔鬼计算</title>
+  <style>
+    body {
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: linear-gradient(135deg, #f0f4ff, #fdfdfd);
+      margin: 0;
+      padding: 30px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh
+    }
+
+    .container {
+      background: #fff;
+      padding: 20px 30px;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+      width: 620px;
+      position: relative
+    }
+
+    h1,
+    h2 {
+      margin: 0 0 12px 0;
+      color: #0f62fe
+    }
+
+    .options {
+      text-align: left;
+      margin: 10px 0
+    }
+
+    .options p {
+      margin: 6px 0;
+      font-weight: 600
+    }
+
+    .options label {
+      display: block;
+      margin: 6px 0;
+      color: #444
+    }
+
+    input[type="number"],
+    select {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #dcdcdc;
+      font-size: 14px;
+      margin-left: 8px
+    }
+
+    #startBtn {
+      margin-top: 12px;
+      background: linear-gradient(90deg, #1982ff, #3ab0ff);
+      border: none;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px
+    }
+
+    #timer {
+      color: #d32f2f;
+      font-weight: 700;
+      font-size: 20px;
+      min-width: 48px;
+      text-align: right
+    }
+
+    .question-box {
+      margin: 18px 0;
+      font-size: 22px
+    }
+
+    .cell {
+      display: inline-block;
+      border: 2px solid #2b6cb0;
+      padding: 10px 18px;
+      margin: 6px;
+      min-width: 48px;
+      text-align: center;
+      font-weight: 700;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #fff, #f0f7ff);
+      color: #0b3d91;
+      box-shadow: 0 2px 6px rgba(11, 61, 145, 0.08)
+    }
+
+    #answerInput {
+      padding: 8px 10px;
+      font-size: 16px;
+      width: 180px;
+      border-radius: 8px;
+      border: 1px solid #ddd
+    }
+
+    #submitBtn {
+      padding: 8px 14px;
+      margin-left: 8px;
+      border-radius: 8px;
+      border: none;
+      background: #0f62fe;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer
+    }
+
+    #skipBtn {
+      padding: 8px 14px;
+      margin-left: 8px;
+      border-radius: 8px;
+      border: none;
+      background: #ff9800;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer
+    }
+
+    .feedback {
+      margin-top: 12px;
+      height: 22px;
+      font-weight: 700;
+      color: #333
+    }
+
+    .progress {
+      margin-top: 10px;
+      color: #555
+    }
+
+    .summary {
+      text-align: left;
+      margin-top: 18px;
+      max-height: 320px;
+      overflow-y: auto;
+      border-top: 2px dashed #e6eefc;
+      padding-top: 12px;
+      background: #fbfdff;
+      border-radius: 8px
+    }
+
+    .summary h3 {
+      text-align: center;
+      color: #333;
+      margin: 8px 0
+    }
+
+    .summary .item {
+      padding: 8px 12px;
+      border-bottom: 1px solid #eef6ff;
+      color: #222
+    }
+
+    .hidden {
+      display: none
+    }
+
+    * {
+  box-sizing: border-box;
+}
+
+body {
+  padding: 15px;
+  align-items: flex-start;
+  padding-top: 20px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.container {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 15px 20px;
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  body {
+    padding: 10px;
+    align-items: flex-start;
+    padding-top: 20px;
+  }
+
+  .container {
+    padding: 12px 15px;
+  }
+
+  .question-box {
+    font-size: 18px;
+    margin: 12px 0;
+  }
+
+  .cell {
+    padding: 8px 12px;
+    min-width: 35px;
+    font-size: 16px;
+    margin: 3px;
+  }
+
+  #answerInput {
+    width: 120px;
+    padding: 8px 10px;
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+
+  #submitBtn, #skipBtn {
+    padding: 8px 12px;
+    font-size: 14px;
+    min-width: 70px;
+  }
+
+  input[type="number"],
+  select {
+    padding: 5px 6px;
+    font-size: 13px;
+    margin-left: 5px;
+    min-width: 80px;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 10px;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  h2 {
+    font-size: 20px;
+  }
+
+  .question-box {
+    font-size: 16px;
+  }
+
+  .cell {
+    padding: 6px 10px;
+    min-width: 30px;
+    font-size: 15px;
+  }
+
+  #answerInput {
+    width: 100px;
+    font-size: 15px;
+  }
+
+  #submitBtn, #skipBtn {
+    padding: 6px 10px;
+    font-size: 13px;
+    min-width: 60px;
+  }
+}
+  </style>
+</head>
+
+<body>
+<a href="../../index.html" style="position:fixed;top:10px;left:10px;z-index:99999;background:rgba(0,0,0,0.55);color:#fff;padding:5px 12px;border-radius:6px;text-decoration:none;font-size:13px;font-family:'Microsoft YaHei','PingFang SC',sans-serif;border:1px solid rgba(255,255,255,0.12);opacity:0.7;transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.7'">← 返回大厅</a>
+  <div class="container">
+    <!-- 首页 -->
+    <div id="homePage">
+      <h1>魔鬼计算</h1>
+
+      <div class="options">
+        <p>选择难度</p>
+        <select id="levelSelect">
+          <option value="easy" selected>简单（10 以内加减法）</option>
+          <option value="normal">普通（20 以内加减法）</option>
+          <option value="hell">地狱（1-9 乘法）</option>
+        </select>
+      </div>
+
+      <div class="options">
+        <p>每题展示时间</p>
+        <select id="timeSelect">
+          <option value="300">0.3 秒</option>
+          <option value="500">0.5 秒</option>
+          <option value="700">0.7 秒</option>
+          <option value="1000" selected>1 秒</option>
+          <option value="1500">1.5 秒</option>
+          <option value="2000">2 秒</option>
+        </select>
+      </div>
+
+
+      <div class="options">
+        <p>题目数量（通过题数，10–50）</p>
+        <input type="number" id="questionCountInput" value="15" min="10" max="50">
+      </div>
+
+      <div class="options">
+        <label><input type="checkbox" id="enableTimer"> 开启 10 秒倒计时（答题阶段）</label>
+        <label style="margin-top:6px"><input type="checkbox" id="enableSound"> 开启答题音效（答对/答错）</label>
+        <label style="margin-top:6px"><input type="checkbox" id="enableTimerSound"> 开启倒计时每秒音效</label>
+        <label style="margin-top:6px"><input type="checkbox" id="aaa"> 死磕模式(答错不跳过当前题目)</label>
+      </div>
+
+      <div style="text-align:center;margin-top:10px">
+        <button id="startBtn">开始游戏</button>
+      </div>
+    </div>
+
+    <!-- 游戏界面 -->
+    <div id="gamePage" class="hidden">
+      <div class="header-row">
+        <h2>魔鬼计算开始！</h2>
+        <div id="timer" class="hidden">10</div>
+      </div>
+
+      <div class="question-box">
+        <div>当前题（第 <span id="currentIndexText">0</span> 题）：</div>
+        <div id="currentQuestion">--</div>
+      </div>
+
+      <div class="question-box">
+        <div>回忆题（第 <span id="memoryIndexText">0</span> 题）：</div>
+        <div id="memoryQuestion">--</div>
+      </div>
+
+      <div style="margin-top:8px">
+        <input type="number" id="answerInput" placeholder="输入答案" disabled>
+        <button id="submitBtn" disabled>提交</button>
+        <button id="skipBtn" disabled>跳过</button>
+      </div>
+
+      <div class="feedback" id="feedback"></div>
+      <div class="progress" id="progress">进度：0 / 15 | 错误次数：0 / 3</div>
+    </div>
+
+    <!-- 结束页面 -->
+    <div id="endPage" class="hidden">
+      <h2 id="endMessage"></h2>
+      <div class="summary" id="summary"></div>
+      <div style="text-align:center;margin-top:12px">
+        <button onclick="location.reload()">重新开始</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 状态
+    let needCorrect = 15;              // 用户在首页设置的 N（需要答对的记忆题数量）
+    let maxQuestions = 20;             // 实际将展示的题数 = 5 + needCorrect
+    let questions = [];                // 题集合（长度 = maxQuestions）
+    let userAnswers = [];              // 用户对每一道（记忆或被展示题）的记录：数值、'超时'、'未作答' 等
+    let displayIndex = 0;              // 目前准备展示的题的索引（0-based）
+    let currentMemoryIndex = -1;       // 当前等待回答的记忆题索引（0-based），没有则 -1
+    let correctCount = 0, wrongCount = 0;
+    let showTime = 1000;
+    let level = 'easy';
+    let useTimer = false, useSound = false, useTimerSound = false;
+    let timerInterval = null, timerValue = 10;
+    let skipUsed = false;              // 跳过按钮是否已使用
+
+    // DOM
+    const homePage = document.getElementById('homePage');
+    const gamePage = document.getElementById('gamePage');
+    const endPage = document.getElementById('endPage');
+    const currentQ = document.getElementById('currentQuestion');
+    const memoryQ = document.getElementById('memoryQuestion');
+    const answerInput = document.getElementById('answerInput');
+    const feedback = document.getElementById('feedback');
+    const progress = document.getElementById('progress');
+    const submitBtn = document.getElementById('submitBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    const summary = document.getElementById('summary');
+    const endMessage = document.getElementById('endMessage');
+    const timerEl = document.getElementById('timer');
+    const currentIndexText = document.getElementById('currentIndexText');
+    const memoryIndexText = document.getElementById('memoryIndexText');
+
+    // 音效（外部 URL，可替换）
+    const correctAudio = new Audio('https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg');
+    const wrongAudio = new Audio('https://actions.google.com/sounds/v1/cartoon/cartoon_boing.ogg');
+    const tickAudio = new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg');
+
+    document.getElementById('startBtn').addEventListener('click', () => {
+      level = document.getElementById('levelSelect').value;
+      showTime = parseInt(document.getElementById('timeSelect').value);
+      const cnt = parseInt(document.getElementById('questionCountInput').value);
+      if (isNaN(cnt) || cnt < 10 || cnt > 50) {
+        alert('题目数量必须在 10–50 之间！');
+        return;
+      }
+      needCorrect = cnt;
+      maxQuestions = needCorrect + 5;  // 前 5 道只是展示
+      useTimer = document.getElementById('enableTimer').checked;
+      useSound = document.getElementById('enableSound').checked;
+      useTimerSound = document.getElementById('enableTimerSound').checked;
+      let stubbornMode = document.getElementById('aaa').checked
+
+      // 初始化
+      questions = [];
+      userAnswers = [];
+      displayIndex = 0;
+      currentMemoryIndex = -1;
+      correctCount = 0;
+      wrongCount = 0;
+      skipUsed = false;  // 重置跳过按钮使用状态
+      clearTimer();
+      // 预生成全部题目，避免运行时索引混乱
+      for (let i = 0; i < maxQuestions; i++) questions.push(generateQuestion());
+      userAnswers = new Array(maxQuestions).fill('未作答');
+
+      homePage.classList.add('hidden');
+      endPage.classList.add('hidden');
+      gamePage.classList.remove('hidden');
+      updateProgress();
+      nextQuestion();
+    });
+
+    function generateQuestion() {
+      let a, b, op, result;
+      if (level === 'easy' || level === 'normal') {
+        const max = (level === 'easy') ? 10 : 20;
+        a = Math.floor(Math.random() * (max + 1));
+        b = Math.floor(Math.random() * (max + 1));
+        op = Math.random() > 0.5 ? '+' : '-';
+        if (op === '-' && a < b) [a, b] = [b, a];
+        if (op === '+') { while (a + b > max) { a = Math.floor(Math.random() * (max + 1)); b = Math.floor(Math.random() * (max + 1)); } }
+        result = (op === '+') ? (a + b) : (a - b);
+      } else {
+        a = Math.floor(Math.random() * 9) + 1;
+        b = Math.floor(Math.random() * 9) + 1;
+        op = '×';
+        result = a * b;
+      }
+      return { a, b, op, result };
+    }
+    function formatQuestion(q, showAnswer = false) {
+      const ansCell = showAnswer ? `<span class="cell">= ${q.result}</span>` : `<span class="cell">= ?</span>`;
+      return `<span class="cell">${q.a}</span><span class="cell">${q.op}</span><span class="cell">${q.b}</span>${ansCell}`;
+    }
+    function clearTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      timerEl.classList.add('hidden');
+    }
+    function startTimerForMemory() {
+      clearTimer();
+      timerValue = 10;
+      timerEl.textContent = timerValue;
+      timerEl.classList.remove('hidden');
+      timerInterval = setInterval(() => {
+        timerValue--;
+        timerEl.textContent = timerValue;
+        if (useTimerSound) { try { tickAudio.currentTime = 0; tickAudio.play(); } catch (e) { } }
+        if (timerValue <= 0) {
+          clearTimer();
+          // 超时处理：记录、扣错、进入下一题或结束
+          if (currentMemoryIndex >= 0 && currentMemoryIndex < userAnswers.length) userAnswers[currentMemoryIndex] = '超时';
+          wrongCount++;
+          feedback.textContent = `⌛ 超时！错误 (${wrongCount}/3)`;
+          if (useSound) { try { wrongAudio.currentTime = 0; wrongAudio.play(); } catch (e) { } }
+          updateProgress();
+          if (wrongCount >= 3) {
+            setTimeout(() => endGame(false), 500);
+          } else {
+            // 进入下一题（displayIndex++）
+            displayIndex++;
+            setTimeout(() => nextQuestion(), 600);
+          }
+        }
+      }, 1000);
+    }
+    function nextQuestion() {
+      // 如果已经展示完所有题（displayIndex >= maxQuestions），说明没有新的题需要展示，
+      // 此时游戏是否结束由 correctCount 判定（因为总共可答的记忆题是 needCorrect）
+      if (displayIndex >= maxQuestions) {
+        // 所有题都已展示并也已等待作答，若已满足正确数量 -> 通关，否则结束（失败）
+        const success = (correctCount >= needCorrect);
+        endGame(success);
+        return;
+      }
+      // 清 timer & UI
+      clearTimer();
+      feedback.textContent = '';
+      answerInput.value = '';
+      answerInput.focus();
+      // 显示当前题
+      const q = questions[displayIndex];
+      if (displayIndex >= maxQuestions - 5) { // 前5题为纯展示题，之后的题只等待答题
+        //题目展示完毕 - 显示 题目已展示完毕,等待答题,距离成功还差 N 题
+        currentQ.innerHTML = `题目已展示完毕,等待答题,距离成功还差 ${needCorrect - correctCount - 1} 题`;
+      } else {
+        currentQ.innerHTML = formatQuestion(q, false);
+        currentIndexText.textContent = displayIndex + 1;
+      }
+      // 前 5 道仅展示
+      if (displayIndex < 5) {
+        memoryQ.textContent = '--';
+        memoryIndexText.textContent = 0;
+        answerInput.disabled = true;
+        submitBtn.disabled = true;
+        skipBtn.disabled = true;
+        // 展示一段时间后自动进入下一题
+        setTimeout(() => { displayIndex++; nextQuestion(); }, showTime);
+        return;
+      }
+
+      // 记忆题阶段：记忆题索引 = displayIndex - 5
+      currentMemoryIndex = displayIndex - 5;
+      const memQ = questions[currentMemoryIndex];
+      // 显示为 ? op ?
+      memoryQ.innerHTML = `<span class="cell">?</span><span class="cell">${memQ.op}</span><span class="cell">?</span><span class="cell">= ?</span>`;
+      memoryIndexText.textContent = currentMemoryIndex + 1;
+      answerInput.disabled = false;
+      submitBtn.disabled = false;
+      skipBtn.disabled = false;
+
+      // 启动倒计时（如果开启）
+      if (useTimer) startTimerForMemory();
+    }
+
+    // 提交答案
+    submitBtn.addEventListener('click', () => {
+      // 停计时
+      clearTimer();
+      if (currentMemoryIndex < 0 || currentMemoryIndex >= questions.length) {
+        feedback.textContent = '当前不可作答';
+        return;
+      }
+      const raw = answerInput.value.trim();
+      if (raw === '') {
+        feedback.textContent = '请输入答案！';
+        //倒计时继续
+        if (useTimer) startTimerForMemory();
+        return;
+      }
+
+      const val = parseInt(raw, 10);
+      if (isNaN(val)) {
+        feedback.textContent = '请输入有效数字！';
+        //倒计时继续
+        if (useTimer) startTimerForMemory();
+        return;
+      }
+
+      // 记录用户答案
+      userAnswers[currentMemoryIndex] = val;
+      const correct = questions[currentMemoryIndex].result;
+      if (val === correct) {
+        correctCount++;
+        feedback.textContent = '✅ 正确';
+        if (useSound) { try { correctAudio.currentTime = 0; correctAudio.play(); } catch (e) { } }
+        // 显示完整题目一段时间
+        memoryQ.innerHTML = formatQuestion(questions[currentMemoryIndex], true);
+        updateProgress();
+        // 检查是否已达成需要的正确数量
+        if (correctCount >= needCorrect) {
+          setTimeout(() => endGame(true), 700);
+          return;
+        }
+        // 进入下一题（displayIndex++）
+        displayIndex++;
+        setTimeout(() => nextQuestion(), 700);
+      } else {
+        // 答错
+        wrongCount++;
+        feedback.textContent = `❌ 错误 (${wrongCount}/3)`;
+        if (useSound) { try { wrongAudio.currentTime = 0; wrongAudio.play(); } catch (e) { } }
+        updateProgress();
+        if (wrongCount >= 3) {
+          setTimeout(() => endGame(false), 600);
+          return;
+        }
+        // 死磕模式：答错不跳过当前题目
+        if (!stubbornMode) {
+          displayIndex++;
+        }
+        setTimeout(() => nextQuestion(), 600);
+      }
+    });
+
+    // 跳过按钮功能
+    skipBtn.addEventListener('click', () => {
+      if (skipUsed) {
+        feedback.textContent = '跳过按钮只能使用一次！';
+        return;
+      }
+
+      if (currentMemoryIndex < 0 || currentMemoryIndex >= questions.length) {
+        feedback.textContent = '当前不可跳过';
+        return;
+      }
+
+      // 标记跳过按钮已使用
+      skipUsed = true;
+
+      // 记录跳过
+      userAnswers[currentMemoryIndex] = '跳过';
+
+      // 停止计时器
+      clearTimer();
+
+      // 显示正确答案
+      memoryQ.innerHTML = formatQuestion(questions[currentMemoryIndex], true);
+      feedback.textContent = '已跳过此题';
+
+      // 进入下一题
+      displayIndex++;
+      setTimeout(() => nextQuestion(), 700);
+    });
+
+    function updateProgress() {
+      const idx = currentMemoryIndex >= 0 ? currentMemoryIndex + 1 : 0;
+      progress.textContent = `进度：${idx} / ${needCorrect} | 错误次数：${wrongCount} / 3`;
+    }
+
+
+    const skipFailMessages = [
+      "😤 可恶，竟然靠跳过苟过去！",
+      "🫠 你这波操作，属实是‘摆烂式通关’。",
+      "🤡 跳过狂魔，本体是Ctrl+Z吧？"
+    ];
+
+    const successMessages = [
+      "🎉 恭喜通关！你就是传说中的‘人形计算器’！",
+      "🧠 大脑过载也没能难倒你，强！",
+      "✨ 通关啦！你已解锁‘卷王称号’！"
+    ];
+
+    const failMessages = [
+      "💀 不是哥们,小学题都做不明白",
+      "😵 啊这…是不是心算用的是二倍速？",
+      "🪦 别灰心，重开就是新的人生！"
+    ];
+
+    function endGame(success) {
+      clearTimer();
+      gamePage.classList.add('hidden');
+      endPage.classList.remove('hidden');
+
+      // 如果使用了跳过按钮，则显示不同的结束语
+      let messagePool;
+      if (success && skipUsed) {
+        messagePool = skipFailMessages;
+      } else if (success) {
+        messagePool = successMessages;
+      } else {
+        messagePool = failMessages;
+      }
+
+      // 随机取一个
+      const randomMsg = messagePool[Math.floor(Math.random() * messagePool.length)];
+      endMessage.textContent = randomMsg;
+
+      // 回顾：成功则展示全部题（maxQuestions），失败展示已展示过的题（displayedCount）
+      // displayedCount = min(displayIndex, maxQuestions) 因为 displayIndex 表示“下一个要展示的题”的索引
+      const displayedCount = Math.min(displayIndex, maxQuestions);
+      const showAll = success;
+      const limit = showAll ? maxQuestions : displayedCount;
+
+      let html = '<h3>题目回顾</h3>';
+      for (let i = 0; i < Math.min(questions.length, needCorrect, limit); i++) {
+        const q = questions[i];
+        let ua = userAnswers[i];
+        if (ua === undefined) ua = '未作答';
+        html += `<div class="item">${i + 1}. ${q.a} ${q.op} ${q.b} = ${q.result}　|　你的答案：${ua}</div>`;
+      }
+      summary.innerHTML = html;
+    }
+
+    // 离开页面前清理
+    window.addEventListener('beforeunload', () => clearTimer());
+
+    // 监听输入框的回车
+    answerInput.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        submitBtn.click(); // 模拟点击提交按钮
+      }
+    });
+  </script>
+</body>
+
+</html>

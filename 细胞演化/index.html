@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>细胞演化</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+--bg:#0d0d12;--panel:#16161e;--border:#2a2a3a;--text:#c8c8d0;--text-dim:#6a6a7a;
+--accent:#6c5ce7;--accent2:#00cec9;--green:#00e676;--red:#ff5252;--orange:#ffab40;
+--hover:#1e1e2e;--btn-bg:#1e1e30;--btn-hover:#2a2a40;--shadow:0 4px 20px rgba(0,0,0,.4);
+--radius:8px;--transition:.2s ease}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.app{display:flex;flex-direction:column;height:100vh;max-height:100vh;overflow:hidden}
+.header{background:var(--panel);border-bottom:1px solid var(--border);padding:8px 16px;display:flex;align-items:center;gap:16px;flex-shrink:0;flex-wrap:wrap}
+.header h1{font-size:18px;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+.header .stats{display:flex;gap:12px;font-size:12px;color:var(--text-dim);flex-wrap:wrap}
+.header .stats span{white-space:nowrap}
+.header .stats strong{color:var(--text)}
+.main{display:flex;flex:1;overflow:hidden}
+.sidebar{width:220px;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;padding:12px}
+.sidebar .section{margin-bottom:14px}
+.sidebar .section-title{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-dim);margin-bottom:6px;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:6px 12px;border:none;border-radius:var(--radius);background:var(--btn-bg);color:var(--text);cursor:pointer;font-size:12px;transition:background var(--transition),transform .1s;white-space:nowrap;font-family:inherit}
+.btn:hover{background:var(--btn-hover)}
+.btn:active{transform:scale(.96)}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#7c6cf7}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{background:#ff6a6a}
+.btn-success{background:var(--green);color:#111}
+.btn-success:hover{background:#2cf08a}
+.btn-sm{padding:4px 8px;font-size:11px}
+.btn-group{display:flex;gap:4px;flex-wrap:wrap}
+.btn-icon{width:30px;height:30px;padding:0;font-size:16px}
+input[type="range"]{-webkit-appearance:none;width:100%;height:4px;background:var(--border);border-radius:2px;outline:none;margin:4px 0}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer}
+select{background:var(--btn-bg);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);padding:4px 8px;font-size:12px;font-family:inherit;outline:none;cursor:pointer;width:100%}
+select:focus{border-color:var(--accent)}
+.tool-btn{padding:6px 8px;font-size:11px;border:1px solid transparent}
+.tool-btn.active{border-color:var(--accent);background:var(--accent);color:#fff}
+.canvas-wrap{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;background:var(--bg);padding:8px}
+.canvas-wrap canvas{border-radius:4px;cursor:crosshair;image-rendering:pixelated;box-shadow:0 0 40px rgba(108,92,231,.08)}
+.controls-bar{background:var(--panel);border-top:1px solid var(--border);padding:8px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;flex-wrap:wrap}
+.controls-bar .ctrl-group{display:flex;align-items:center;gap:6px}
+.controls-bar label{font-size:11px;color:var(--text-dim);white-space:nowrap}
+.overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:100}
+.overlay.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:600px;width:90%;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal h2{font-size:18px;margin-bottom:16px;color:var(--text)}
+.modal-close{float:right;background:none;border:none;color:var(--text-dim);font-size:24px;cursor:pointer}
+.slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}
+.slot{background:var(--btn-bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px;cursor:pointer;text-align:center;transition:all var(--transition)}
+.slot:hover{border-color:var(--accent);background:var(--hover)}
+.slot .slot-name{font-size:13px;font-weight:600;margin-bottom:4px}
+.slot .slot-info{font-size:10px;color:var(--text-dim)}
+.slot .slot-empty{color:var(--text-dim);font-style:italic;font-size:12px}
+textarea.rle-input{width:100%;height:150px;background:#0a0a0f;border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:10px;font-family:'Consolas','Courier New',monospace;font-size:12px;resize:vertical;margin:8px 0}
+input[type="text"]{background:var(--btn-bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:6px 10px;font-size:12px;font-family:inherit;outline:none;width:100%}
+input[type="text"]:focus{border-color:var(--accent)}
+.custom-rule-input{display:flex;gap:6px;align-items:center;margin-top:4px}
+.custom-rule-input input{width:60px;text-align:center}
+label.checkbox{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--text);user-select:none}
+label.checkbox input[type="checkbox"]{-webkit-appearance:none;width:16px;height:16px;border:2px solid var(--border);border-radius:3px;background:transparent;cursor:pointer;position:relative;flex-shrink:0}
+label.checkbox input[type="checkbox"]:checked{background:var(--accent);border-color:var(--accent)}
+label.checkbox input[type="checkbox"]:checked::after{content:'\2713';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:11px;font-weight:700}
+.hover-info{position:absolute;bottom:12px;left:12px;font-size:11px;color:var(--text-dim);pointer-events:none}
+@media(max-width:768px){
+.header h1{font-size:15px}
+.sidebar{width:100%;max-height:0;overflow:hidden;transition:max-height .3s;border-right:none;border-bottom:1px solid var(--border)}
+.sidebar.open{max-height:300px;overflow-y:auto}
+.sidebar-toggle{display:block!important}
+.main{flex-direction:column}
+.canvas-wrap{padding:4px}
+.controls-bar{gap:8px}
+.controls-bar .ctrl-group{gap:4px}
+.controls-bar .btn{font-size:11px;padding:4px 8px}
+}
+.sidebar-toggle{display:none;background:var(--btn-bg);border:none;color:var(--text);padding:4px 10px;border-radius:var(--radius);cursor:pointer;font-size:12px}
+input[type="number"]{background:var(--btn-bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:4px 6px;font-size:12px;width:50px;text-align:center;font-family:inherit;outline:none}
+input[type="number"]:focus{border-color:var(--accent)}
+.range-with-value{display:flex;align-items:center;gap:8px}
+.range-with-value input[type="range"]{flex:1}
+.range-with-value .range-val{font-size:11px;color:var(--text);min-width:28px;text-align:right;font-weight:600}
+.tool-selector{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.tool-selector .tool-btn{text-align:center;padding:5px;font-size:10px;border-radius:4px}
+.stat-row{display:flex;justify-content:space-between;padding:2px 0;font-size:11px;border-bottom:1px solid rgba(255,255,255,.04)}
+.stat-row .stat-label{color:var(--text-dim)}
+.stat-row .stat-value{color:var(--text);font-weight:600}
+.preset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
+.preset-grid .preset-btn{padding:8px;font-size:11px;border:1px solid var(--border);border-radius:6px;background:var(--btn-bg);color:var(--text);cursor:pointer;transition:all var(--transition);text-align:center}
+.preset-grid .preset-btn:hover{border-color:var(--accent);background:var(--hover)}
+.fade-in{animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<a href="../index.html" style="position:fixed;top:10px;left:10px;z-index:99999;background:rgba(0,0,0,0.55);color:#fff;padding:5px 12px;border-radius:6px;text-decoration:none;font-size:13px;font-family:'Microsoft YaHei','PingFang SC',sans-serif;border:1px solid rgba(255,255,255,0.12);opacity:0.7;transition:opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.7'">← 返回大厅</a>
+<div class="app">
+<div class="header">
+<h1>&#x7EC6;&#x80DE;&#x6F14;&#x5316;</h1>
+<div class="stats">
+<span>&#x751F;&#x547D;: <strong id="population">0</strong></span>
+<span>&#x4EE3;&#x6570;: <strong id="generation">0</strong></span>
+<span>&#x51FA;&#x751F;: <strong id="birthRate">0</strong></span>
+<span>&#x6B7B;&#x4EA1;: <strong id="deathRate">0</strong></span>
+</div>
+<button class="sidebar-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">&#x2630; &#x83DC;&#x5355;</button>
+</div>
+<div class="main">
+<div class="sidebar">
+<div class="section">
+<div class="section-title">&#x5DE5;&#x5177;</div>
+<div class="tool-selector">
+<button class="tool-btn active" data-tool="pen" onclick="setTool('pen')">&#x2B50; &#x7B14;</button>
+<button class="tool-btn" data-tool="line" onclick="setTool('line')">&#x2B47; &#x7EBF;</button>
+<button class="tool-btn" data-tool="rect" onclick="setTool('rect')">&#x25A0; &#x77E9;&#x5F62;</button>
+<button class="tool-btn" data-tool="eraser" onclick="setTool('eraser')">&#x25E6; &#x6A61;&#x76AE;</button>
+</div>
+</div>
+<div class="section">
+<div class="section-title">&#x89C4;&#x5219;</div>
+<select id="ruleSelect" onchange="onRuleChange(this.value)">
+<option value="conway">康威 (B3/S23)</option>
+<option value="highlife">高生命 (B36/S23)</option>
+<option value="seeds">种子 (B2/S)</option>
+<option value="daynight">昼夜 (B3678/S34678)</option>
+<option value="custom">&#x81EA;&#x5B9A;&#x4E49;</option>
+</select>
+<div class="custom-rule-input" id="customRuleInput" style="display:none">
+<input type="text" id="customBirth" placeholder="&#x751F; (B)" maxlength="8" value="3">
+<span style="color:var(--text-dim)">/</span>
+<input type="text" id="customSurvive" placeholder="&#x5B58; (S)" maxlength="8" value="23">
+<button class="btn btn-sm" onclick="applyCustomRule()">&#x5E94;&#x7528;</button>
+</div>
+</div>
+<div class="section">
+<div class="section-title">&#x8BBE;&#x7F6E;</div>
+<label class="checkbox"><input type="checkbox" id="wrapMode" checked onchange="toggleWrap()"> &#x7ED5;&#x8FC8;&#x6A21;&#x5F0F;</label>
+<label class="checkbox"><input type="checkbox" id="soundToggle" onchange="toggleSound()"> &#x97F3;&#x6548;</label>
+</div>
+<div class="section">
+<div class="section-title">&#x4E3B;&#x9898;</div>
+<select id="themeSelect" onchange="setTheme(this.value)">
+<option value="classic">&#x7ECF;&#x5178; (&#x7EFF;/&#x767D;)</option>
+<option value="fire">&#x70C8;&#x706B; (&#x6A59;/&#x7EA2;)</option>
+<option value="ocean">&#x6D77;&#x6D0B; (&#x84DD;/&#x9752;)</option>
+<option value="neon">&#x6C2E;&#x5149; (&#x7D2B;/&#x7C89;)</option>
+</select>
+</div>
+<div class="section">
+<div class="section-title">&#x7F51;&#x683C;&#x5927;&#x5C0F;</div>
+<select id="gridSizeSelect" onchange="resizeGrid(this.value)">
+<option value="20x15">20 x 15</option>
+<option value="40x30" selected>40 x 30</option>
+<option value="60x45">60 x 45</option>
+</select>
+</div>
+<div class="section">
+<div class="section-title">&#x7EC6;&#x80DE;&#x5927;&#x5C0F;</div>
+<div class="range-with-value">
+<input type="range" id="zoomSlider" min="4" max="28" value="14" oninput="setZoom(this.value)">
+<span class="range-val" id="zoomVal">14</span>
+</div>
+</div>
+<div class="section">
+<div class="section-title">&#x5BC6;&#x5EA6; (&#x968F;&#x673A;)</div>
+<div class="range-with-value">
+<input type="range" id="densitySlider" min="10" max="90" value="30" oninput="document.getElementById('densityVal').textContent=this.value">
+<span class="range-val" id="densityVal">30</span>
+</div>
+<button class="btn" onclick="randomFill()" style="margin-top:4px;width:100%">&#x968F;&#x673A;&#x586B;&#x5145;</button>
+</div>
+<div class="section">
+<div class="section-title">&#x6D3B;&#x6027;&#x5708;&#x8C37;</div>
+<button class="btn btn-primary" onclick="showPresets()" style="width:100%">&#x9884;&#x8BBE;&#x6A21;&#x5F0F;</button>
+</div>
+<div class="section">
+<div class="section-title">&#x5B58;&#x50A8;/&#x52A0;&#x8F7D;</div>
+<button class="btn" onclick="showSaveDialog()" style="width:48%">&#x4FDD;&#x5B58;</button>
+<button class="btn" onclick="showLoadDialog()" style="width:48%">&#x52A0;&#x8F7D;</button>
+</div>
+<div class="section">
+<div class="section-title">&#x5BFC;&#x51FA;/&#x5BFC;&#x5165;</div>
+<button class="btn" onclick="exportRLE()" style="width:48%">导出 游程编码</button>
+<button class="btn" onclick="showImportDialog()" style="width:48%">导入 游程编码</button>
+</div>
+<div class="section">
+<div class="section-title">&#x7EDF;&#x8BA1;</div>
+<div class="stat-row"><span class="stat-label">&#x6D3B;&#x7740;</span><span class="stat-value" id="statLive">0</span></div>
+<div class="stat-row"><span class="stat-label">&#x6B7B;&#x4EA1;</span><span class="stat-value" id="statDead">0</span></div>
+<div class="stat-row"><span class="stat-label">&#x751F;&#x7387;</span><span class="stat-value" id="statBirthRate">0</span></div>
+<div class="stat-row"><span class="stat-label">&#x6B7B;&#x7387;</span><span class="stat-value" id="statDeathRate">0</span></div>
+</div>
+</div>
+<div class="canvas-wrap" id="canvasWrap">
+<canvas id="gridCanvas"></canvas>
+<div class="hover-info" id="hoverInfo">&#x5750;&#x6807;: (0, 0)</div>
+</div>
+</div>
+<div class="controls-bar">
+<div class="ctrl-group">
+<button class="btn btn-icon" id="playBtn" onclick="togglePlay()" title="&#x64AD;&#x653E;/&#x6682;&#x505C;">&#x25B6;</button>
+<button class="btn btn-icon" onclick="stepOnce()" title="&#x5355;&#x6B65;&#x6F14;&#x8FDB;">&#x23ED;</button>
+<button class="btn btn-icon" onclick="clearGrid()" title="&#x6E05;&#x7A7A;">&#x2716;</button>
+<button class="btn btn-icon" onclick="undoDraw()" title="&#x64A4;&#x9500;">&#x21A9;</button>
+<button class="btn btn-icon" onclick="redoDraw()" title="&#x91CD;&#x505A;">&#x21AA;</button>
+</div>
+<div class="ctrl-group">
+<label>&#x901F;&#x5EA6;:</label>
+<input type="range" id="speedSlider" min="1" max="50" value="10" oninput="setSpeed(this.value)" style="width:100px">
+<span id="speedVal" style="font-size:11px;color:var(--text);min-width:30px">1x</span>
+</div>
+</div>
+</div>
+
+<div class="overlay" id="presetOverlay"><div class="modal fade-in">
+<button class="modal-close" onclick="closeModal('presetOverlay')">&times;</button>
+<h2>&#x9884;&#x8BBE;&#x6A21;&#x5F0F;</h2>
+<div class="preset-grid" id="presetGrid"></div>
+</div></div>
+
+<div class="overlay" id="saveOverlay"><div class="modal fade-in">
+<button class="modal-close" onclick="closeModal('saveOverlay')">&times;</button>
+<h2>&#x4FDD;&#x5B58;&#x6A21;&#x5F0F;</h2>
+<div class="slot-grid" id="saveSlots"></div>
+</div></div>
+
+<div class="overlay" id="loadOverlay"><div class="modal fade-in">
+<button class="modal-close" onclick="closeModal('loadOverlay')">&times;</button>
+<h2>&#x52A0;&#x8F7D;&#x6A21;&#x5F0F;</h2>
+<div class="slot-grid" id="loadSlots"></div>
+</div></div>
+
+<div class="overlay" id="importOverlay"><div class="modal fade-in">
+<button class="modal-close" onclick="closeModal('importOverlay')">&times;</button>
+<h2>导入 游程编码</h2>
+<textarea class="rle-input" id="rleInput" placeholder="粘贴 游程编码 字符串到这里..."></textarea>
+<div style="display:flex;gap:8px;margin-top:8px">
+<button class="btn btn-primary" onclick="importRLE()">&#x5BFC;&#x5165;</button>
+<button class="btn" onclick="closeModal('importOverlay')">&#x53D6;&#x6D88;</button>
+</div>
+</div></div>
+
+<div class="overlay" id="rleOutputOverlay"><div class="modal fade-in">
+<button class="modal-close" onclick="closeModal('rleOutputOverlay')">&times;</button>
+<h2>导出 游程编码</h2>
+<textarea class="rle-input" id="rleOutput" readonly></textarea>
+<button class="btn btn-primary" onclick="copyRLE()">&#x590D;&#x5236;</button>
+</div></div>
+
+<script>
+// ===== GAME STATE =====
+const CELL_DEAD = 0, CELL_ALIVE = 1;
+let cols = 40, rows = 30;
+let grid = [];
+let running = false;
+let generation = 0;
+let speed = 1;
+let zoom = 14;
+let wrapMode = true;
+let soundEnabled = false;
+let theme = 'classic';
+let tool = 'pen';
+let ruleSet = { birth: [3], survive: [2,3] };
+let birthRate = 0, deathRate = 0;
+let prevPopulation = 0;
+
+const themes = {
+classic:{bg:'#0d0d12',grid:'#1a1a25',alive:'#ffffff',dead:'#0d0d12',glow:'rgba(255,255,255,.15)'},
+fire:{bg:'#1a0808',grid:'#2a1010',alive:'#ff6b35',dead:'#1a0808',glow:'rgba(255,107,53,.25)'},
+ocean:{bg:'#08101a',grid:'#101a2a',alive:'#00cec9',dead:'#08101a',glow:'rgba(0,206,201,.2)'},
+neon:{bg:'#0d081a',grid:'#1a1030',alive:'#e040fb',dead:'#0d081a',glow:'rgba(224,64,251,.2)'}
+};
+
+// ===== RULES =====
+const rulePresets = {
+conway:{birth:[3],survive:[2,3]},
+highlife:{birth:[3,6],survive:[2,3]},
+seeds:{birth:[2],survive:[]},
+daynight:{birth:[3,6,7,8],survive:[3,4,6,7,8]}
+};
+
+// ===== CANVAS =====
+const canvas = document.getElementById('gridCanvas');
+const ctx = canvas.getContext('2d');
+const wrapEl = document.getElementById('canvasWrap');
+
+let mouseDown = false;
+let mouseX = -1, mouseY = -1;
+let hoverCol = -1, hoverRow = -1;
+let drawStartCol = -1, drawStartRow = -1;
+let animFrame = null;
+
+// ===== HISTORY =====
+let history = [];
+let historyIndex = -1;
+const MAX_HISTORY = 50;
+
+function saveHistory() {
+history = history.slice(0, historyIndex + 1);
+const snap = grid.map(r => [...r]);
+history.push(snap);
+if (history.length > MAX_HISTORY) history.shift();
+historyIndex = history.length - 1;
+}
+
+function undoDraw() {
+if (historyIndex <= 0) return;
+historyIndex--;
+grid = history[historyIndex].map(r => [...r]);
+render();
+updateStats();
+}
+
+function redoDraw() {
+if (historyIndex >= history.length - 1) return;
+historyIndex++;
+grid = history[historyIndex].map(r => [...r]);
+render();
+updateStats();
+}
+
+// ===== GRID MANAGEMENT =====
+function createGrid(c, r) {
+const g = [];
+for (let i = 0; i < r; i++) {
+g[i] = [];
+for (let j = 0; j < c; j++) g[i][j] = CELL_DEAD;
+}
+return g;
+}
+
+function initGrid() {
+grid = createGrid(cols, rows);
+generation = 0;
+birthRate = deathRate = 0;
+prevPopulation = 0;
+saveHistory();
+render();
+updateStats();
+}
+
+function resizeGrid(val) {
+const [c, r] = val.split('x').map(Number);
+const oldGrid = grid;
+const oldCols = cols, oldRows = rows;
+cols = c; rows = r;
+grid = createGrid(cols, rows);
+for (let i = 0; i < Math.min(oldRows, rows); i++) {
+for (let j = 0; j < Math.min(oldCols, cols); j++) {
+grid[i][j] = oldGrid[i] && oldGrid[i][j] || CELL_DEAD;
+}
+}
+generation = 0;
+saveHistory();
+resizeCanvas();
+render();
+updateStats();
+}
+
+function resizeCanvas() {
+const cellSize = zoom;
+canvas.width = cols * cellSize;
+canvas.height = rows * cellSize;
+canvas.style.width = canvas.width + 'px';
+canvas.style.height = canvas.height + 'px';
+render();
+}
+
+function setZoom(val) {
+zoom = parseInt(val);
+document.getElementById('zoomVal').textContent = zoom;
+resizeCanvas();
+}
+
+function setSpeed(val) {
+speed = val / 10;
+document.getElementById('speedVal').textContent = speed + 'x';
+}
+
+function toggleWrap() {
+wrapMode = document.getElementById('wrapMode').checked;
+}
+
+function toggleSound() {
+soundEnabled = document.getElementById('soundToggle').checked;
+}
+
+function setTheme(t) {
+theme = t;
+render();
+}
+
+function togglePlay() {
+running = !running;
+document.getElementById('playBtn').textContent = running ? '⏸' : '▶';
+if (running) simulate();
+}
+
+function stepOnce() {
+if (running) return;
+step();
+render();
+updateStats();
+}
+
+function clearGrid() {
+if (running) togglePlay();
+initGrid();
+}
+
+function randomFill() {
+const density = parseInt(document.getElementById('densitySlider').value) / 100;
+running = false;
+document.getElementById('playBtn').textContent = '▶';
+saveHistory();
+for (let i = 0; i < rows; i++) {
+for (let j = 0; j < cols; j++) {
+grid[i][j] = Math.random() < density ? CELL_ALIVE : CELL_DEAD;
+}
+}
+generation = 0;
+render();
+updateStats();
+}
+
+function setTool(t) {
+tool = t;
+document.querySelectorAll('.tool-btn[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t));
+}
+
+function onRuleChange(val) {
+if (val === 'custom') {
+document.getElementById('customRuleInput').style.display = 'flex';
+} else {
+document.getElementById('customRuleInput').style.display = 'none';
+ruleSet = rulePresets[val] || rulePresets.conway;
+if (running) { running = false; document.getElementById('playBtn').textContent = '▶'; }
+}
+}
+
+function applyCustomRule() {
+const b = document.getElementById('customBirth').value.replace(/[^0-8]/g,'').split('').map(Number);
+const s = document.getElementById('customSurvive').value.replace(/[^0-8]/g,'').split('').map(Number);
+ruleSet = { birth: [...new Set(b)].sort(), survive: [...new Set(s)].sort() };
+}
+
+// ===== SIMULATION =====
+function countNeighbors(g, col, row) {
+let count = 0;
+for (let di = -1; di <= 1; di++) {
+for (let dj = -1; dj <= 1; dj++) {
+if (di === 0 && dj === 0) continue;
+let ni = row + di, nj = col + dj;
+if (wrapMode) {
+ni = (ni + rows) % rows;
+nj = (nj + cols) % cols;
+if (g[ni][nj] === CELL_ALIVE) count++;
+} else {
+if (ni >= 0 && ni < rows && nj >= 0 && nj < cols && g[ni][nj] === CELL_ALIVE) count++;
+}
+}
+}
+return count;
+}
+
+function step() {
+const next = createGrid(cols, rows);
+let births = 0, deaths = 0;
+for (let i = 0; i < rows; i++) {
+for (let j = 0; j < cols; j++) {
+const n = countNeighbors(grid, j, i);
+const alive = grid[i][j] === CELL_ALIVE;
+if (alive) {
+if (ruleSet.survive.includes(n)) {
+next[i][j] = CELL_ALIVE;
+} else {
+next[i][j] = CELL_DEAD;
+deaths++;
+}
+} else {
+if (ruleSet.birth.includes(n)) {
+next[i][j] = CELL_ALIVE;
+births++;
+} else {
+next[i][j] = CELL_DEAD;
+}
+}
+}
+}
+const pop = grid.flat().filter(c => c === CELL_ALIVE).length;
+birthRate = births;
+deathRate = deaths;
+prevPopulation = pop;
+grid = next;
+generation++;
+if (soundEnabled) playTick();
+}
+
+function simulate() {
+if (!running) return;
+let lastTime = 0;
+let accumulated = 0;
+
+function loop(timestamp) {
+if (!running) { animFrame = null; return; }
+if (lastTime === 0) lastTime = timestamp;
+const delta = timestamp - lastTime;
+lastTime = timestamp;
+accumulated += delta;
+const stepInterval = 1000 / (speed * 10);
+while (accumulated >= stepInterval) {
+step();
+accumulated -= stepInterval;
+if (!running) break;
+}
+render();
+updateStats();
+animFrame = requestAnimationFrame(loop);
+}
+animFrame = requestAnimationFrame(loop);
+}
+
+// ===== RENDERING =====
+function render() {
+const cellSize = zoom;
+const t = themes[theme] || themes.classic;
+ctx.fillStyle = t.bg;
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+const aliveCells = [];
+for (let i = 0; i < rows; i++) {
+for (let j = 0; j < cols; j++) {
+if (grid[i][j] === CELL_ALIVE) {
+aliveCells.push([j, i]);
+}
+}
+}
+ctx.fillStyle = t.alive;
+for (const [cx, cy] of aliveCells) {
+ctx.fillRect(cx * cellSize + 1, cy * cellSize + 1, cellSize - 2, cellSize - 2);
+}
+if (aliveCells.length > 0 && t.glow) {
+ctx.shadowColor = t.glow;
+ctx.shadowBlur = 6;
+ctx.fillStyle = t.alive;
+for (const [cx, cy] of aliveCells) {
+ctx.fillRect(cx * cellSize + 1, cy * cellSize + 1, cellSize - 2, cellSize - 2);
+}
+ctx.shadowBlur = 0;
+}
+ctx.strokeStyle = t.grid;
+ctx.lineWidth = 0.5;
+if (cellSize >= 6) {
+for (let i = 0; i <= rows; i++) {
+ctx.beginPath();
+ctx.moveTo(0, i * cellSize);
+ctx.lineTo(canvas.width, i * cellSize);
+ctx.stroke();
+}
+for (let j = 0; j <= cols; j++) {
+ctx.beginPath();
+ctx.moveTo(j * cellSize, 0);
+ctx.lineTo(j * cellSize, canvas.height);
+ctx.stroke();
+}
+}
+if (hoverCol >= 0 && hoverCol < cols && hoverRow >= 0 && hoverRow < rows) {
+ctx.fillStyle = 'rgba(255,255,255,.08)';
+ctx.fillRect(hoverCol * cellSize + 1, hoverRow * cellSize + 1, cellSize - 2, cellSize - 2);
+ctx.strokeStyle = 'rgba(255,255,255,.2)';
+ctx.lineWidth = 1;
+ctx.strokeRect(hoverCol * cellSize + 1, hoverRow * cellSize + 1, cellSize - 2, cellSize - 2);
+}
+}
+
+function updateStats() {
+const pop = grid.flat().filter(c => c === CELL_ALIVE).length;
+const dead = cols * rows - pop;
+document.getElementById('population').textContent = pop;
+document.getElementById('generation').textContent = generation;
+document.getElementById('birthRate').textContent = birthRate;
+document.getElementById('deathRate').textContent = deathRate;
+document.getElementById('statLive').textContent = pop;
+document.getElementById('statDead').textContent = dead;
+document.getElementById('statBirthRate').textContent = birthRate;
+document.getElementById('statDeathRate').textContent = deathRate;
+}
+
+// ===== MOUSE / TOUCH =====
+function getGridPos(e) {
+const rect = canvas.getBoundingClientRect();
+const scaleX = canvas.width / rect.width;
+const scaleY = canvas.height / rect.height;
+let clientX, clientY;
+if (e.touches) {
+clientX = e.touches[0].clientX;
+clientY = e.touches[0].clientY;
+e.preventDefault();
+} else {
+clientX = e.clientX;
+clientY = e.clientY;
+}
+const x = (clientX - rect.left) * scaleX;
+const y = (clientY - rect.top) * scaleY;
+const col = Math.floor(x / zoom);
+const row = Math.floor(y / zoom);
+return { col: Math.max(0, Math.min(cols - 1, col)), row: Math.max(0, Math.min(rows - 1, row)) };
+}
+
+function toggleCell(col, row, val) {
+if (col < 0 || col >= cols || row < 0 || row >= rows) return;
+if (val !== undefined) {
+grid[row][col] = val;
+} else {
+grid[row][col] = grid[row][col] === CELL_ALIVE ? CELL_DEAD : CELL_ALIVE;
+}
+}
+
+function drawLine(x1, y1, x2, y2, val) {
+const dx = Math.abs(x2 - x1), dy = Math.abs(y2 - y1);
+const sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
+let err = dx - dy;
+let x = x1, y = y1;
+while (true) {
+toggleCell(x, y, val);
+if (x === x2 && y === y2) break;
+const e2 = 2 * err;
+if (e2 > -dy) { err -= dy; x += sx; }
+if (e2 < dx) { err += dx; y += sy; }
+}
+}
+
+function fillRect(x1, y1, x2, y2, val) {
+const c1 = Math.min(x1, x2), c2 = Math.max(x1, x2);
+const r1 = Math.min(y1, y2), r2 = Math.max(y1, y2);
+for (let r = r1; r <= r2; r++) {
+for (let c = c1; c <= c2; c++) {
+toggleCell(c, r, val);
+}
+}
+}
+
+function handleDrawStart(col, row) {
+mouseDown = true;
+drawStartCol = col;
+drawStartRow = row;
+const val = tool === 'eraser' ? CELL_DEAD : CELL_ALIVE;
+saveHistory();
+if (tool === 'pen' || tool === 'eraser') {
+toggleCell(col, row, val);
+} else if (tool === 'line' || tool === 'rect') {
+toggleCell(col, row, val);
+}
+render();
+updateStats();
+}
+
+function handleDrawMove(col, row) {
+if (!mouseDown) return;
+const val = tool === 'eraser' ? CELL_DEAD : CELL_ALIVE;
+if (tool === 'pen' || tool === 'eraser') {
+toggleCell(col, row, val);
+render();
+updateStats();
+}
+}
+
+function handleDrawEnd(col, row) {
+if (!mouseDown) return;
+if (tool === 'line' && (col !== drawStartCol || row !== drawStartRow)) {
+const val = tool === 'eraser' ? CELL_DEAD : CELL_ALIVE;
+drawLine(drawStartCol, drawStartRow, col, row, val);
+} else if (tool === 'rect' && (col !== drawStartCol || row !== drawStartRow)) {
+const val = tool === 'eraser' ? CELL_DEAD : CELL_ALIVE;
+fillRect(drawStartCol, drawStartRow, col, row, val);
+}
+mouseDown = false;
+render();
+updateStats();
+}
+
+canvas.addEventListener('mousedown', e => {
+const p = getGridPos(e);
+handleDrawStart(p.col, p.row);
+hoverCol = p.col; hoverRow = p.row;
+document.getElementById('hoverInfo').textContent = '坐标: (' + p.col + ', ' + p.row + ')';
+});
+
+canvas.addEventListener('mousemove', e => {
+const p = getGridPos(e);
+hoverCol = p.col; hoverRow = p.row;
+document.getElementById('hoverInfo').textContent = '坐标: (' + p.col + ', ' + p.row + ')';
+if (mouseDown) handleDrawMove(p.col, p.row);
+if (!mouseDown) render();
+});
+
+canvas.addEventListener('mouseup', e => {
+const p = getGridPos(e);
+handleDrawEnd(p.col, p.row);
+});
+
+canvas.addEventListener('mouseleave', () => {
+hoverCol = -1; hoverRow = -1;
+if (mouseDown) {
+mouseDown = false;
+render();
+}
+document.getElementById('hoverInfo').textContent = '坐标: (-, -)';
+});
+
+canvas.addEventListener('touchstart', e => {
+e.preventDefault();
+const p = getGridPos(e);
+handleDrawStart(p.col, p.row);
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+e.preventDefault();
+const p = getGridPos(e);
+hoverCol = p.col; hoverRow = p.row;
+if (mouseDown) handleDrawMove(p.col, p.row);
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+e.preventDefault();
+if (mouseDown) {
+hoverCol = drawStartCol; hoverRow = drawStartRow;
+handleDrawEnd(drawStartCol, drawStartRow);
+}
+}, { passive: false });
+
+// ===== PRESET PATTERNS =====
+const presets = {
+glider:{
+name:'滑翔机',
+w:3,h:3,
+data:[
+[0,1,0],
+[0,0,1],
+[1,1,1]
+]},
+blinker:{
+name:'闪烁灯',
+w:3,h:1,
+data:[[1,1,1]]},
+block:{
+name:'方块',
+w:2,h:2,
+data:[[1,1],[1,1]]},
+beacon:{
+name:'信标',
+w:4,h:4,
+data:[
+[1,1,0,0],
+[1,1,0,0],
+[0,0,1,1],
+[0,0,1,1]
+]},
+pulsar:{
+name:'脉冲星',
+w:13,h:13,
+data:(()=>{
+const d=Array.from({length:13},()=>Array(13).fill(0));
+const pts=[[2,0],[3,0],[4,0],[8,0],[9,0],[10,0],[0,2],[5,2],[7,2],[12,2],[0,3],[5,3],[7,3],[12,3],[0,4],[5,4],[7,4],[12,4],[2,5],[3,5],[4,5],[8,5],[9,5],[10,5],[2,7],[3,7],[4,7],[8,7],[9,7],[10,7],[0,8],[5,8],[7,8],[12,8],[0,9],[5,9],[7,9],[12,9],[0,10],[5,10],[7,10],[12,10],[2,12],[3,12],[4,12],[8,12],[9,12],[10,12]];
+for(const[x,y]of pts)d[y][x]=1;
+return d;
+})()},
+glider_gun:{
+name:'高斯帕滑翔机枪',
+w:36,h:9,
+data:(()=>{
+const d=Array.from({length:9},()=>Array(36).fill(0));
+const pts=[[24,0],[22,1],[24,1],[12,2],[13,2],[20,2],[21,2],[11,3],[15,3],[20,3],[21,3],[34,3],[35,3],[0,4],[1,4],[10,4],[16,4],[20,4],[21,4],[0,5],[1,5],[10,5],[14,5],[16,5],[17,5],[22,5],[24,5],[10,6],[16,6],[24,6],[11,7],[15,7],[12,8],[13,8]];
+for(const[x,y]of pts)d[y][x]=1;
+return d;
+})()},
+spaceship:{
+name:'轻量飞船',
+w:5,h:4,
+data:[
+[0,1,1,1,1],
+[1,0,0,0,1],
+[0,0,0,0,1],
+[1,0,0,1,0]
+]},
+exploder:{
+name:'爆炸者',
+w:5,h:5,
+data:[
+[1,0,1,0,1],
+[1,0,0,0,1],
+[1,0,0,0,1],
+[1,0,0,0,1],
+[1,0,1,0,1]
+]},
+pentadecathlon:{
+name:'十五周期赛艇',
+w:10,h:3,
+data:[
+[1,1,1,0,0,0,0,1,1,1],
+[1,1,1,0,0,0,0,1,1,1],
+[1,1,1,0,0,0,0,1,1,1]
+]},
+diehard:{
+name:'顽强者',
+w:8,h:3,
+data:[
+[0,0,0,0,0,0,1,0],
+[1,1,0,0,0,0,0,0],
+[0,1,0,0,0,1,1,1]
+]}
+};
+
+function loadPreset(name) {
+const p = presets[name];
+if (!p) return;
+const startCol = Math.floor((cols - p.w) / 2);
+const startRow = Math.floor((rows - p.h) / 2);
+saveHistory();
+for (let i = 0; i < p.h; i++) {
+for (let j = 0; j < p.w; j++) {
+const r = startRow + i, c = startCol + j;
+if (r >= 0 && r < rows && c >= 0 && c < cols) {
+grid[r][c] = p.data[i][j];
+}
+}
+}
+generation = 0;
+birthRate = deathRate = 0;
+closeModal('presetOverlay');
+render();
+updateStats();
+}
+
+function showPresets() {
+const g = document.getElementById('presetGrid');
+g.innerHTML = '';
+for (const [key, p] of Object.entries(presets)) {
+const btn = document.createElement('button');
+btn.className = 'preset-btn';
+btn.textContent = p.name;
+btn.onclick = () => loadPreset(key);
+g.appendChild(btn);
+}
+document.getElementById('presetOverlay').classList.add('show');
+}
+
+// ===== SAVE / LOAD =====
+function getSaveSlotKey(index) { return 'cell_save_' + index; }
+
+function showSaveDialog() {
+const g = document.getElementById('saveSlots');
+g.innerHTML = '';
+for (let i = 0; i < 8; i++) {
+const slot = document.createElement('div');
+slot.className = 'slot';
+const key = getSaveSlotKey(i);
+const data = localStorage.getItem(key);
+if (data) {
+try {
+const d = JSON.parse(data);
+slot.innerHTML = '<div class="slot-name">' + (d.name || '保存 ' + (i+1)) + '</div><div class="slot-info">' + d.cols + 'x' + d.rows + ' | gen ' + (d.generation || 0) + ' | pop ' + (d.population || 0) + '</div>';
+} catch(e) {
+slot.innerHTML = '<div class="slot-empty">保存格 ' + (i+1) + ' (损)</div>';
+}
+} else {
+slot.innerHTML = '<div class="slot-empty">空白保存格 ' + (i+1) + '</div>';
+}
+slot.onclick = () => saveToSlot(i);
+g.appendChild(slot);
+}
+document.getElementById('saveOverlay').classList.add('show');
+}
+
+function saveToSlot(index) {
+const name = prompt('请输入保存名称:', '我的模式 ' + (index + 1));
+if (name === null) return;
+const data = JSON.stringify({
+name: name,
+cols: cols, rows: rows,
+grid: grid,
+generation: generation,
+population: grid.flat().filter(c => c === CELL_ALIVE).length,
+timestamp: Date.now()
+});
+localStorage.setItem(getSaveSlotKey(index), data);
+closeModal('saveOverlay');
+}
+
+function showLoadDialog() {
+const g = document.getElementById('loadSlots');
+g.innerHTML = '';
+for (let i = 0; i < 8; i++) {
+const slot = document.createElement('div');
+slot.className = 'slot';
+const key = getSaveSlotKey(i);
+const data = localStorage.getItem(key);
+if (data) {
+try {
+const d = JSON.parse(data);
+slot.innerHTML = '<div class="slot-name">' + (d.name || '保存 ' + (i+1)) + '</div><div class="slot-info">' + d.cols + 'x' + d.rows + ' | gen ' + (d.generation || 0) + ' | pop ' + (d.population || 0) + '</div>';
+slot.onclick = () => loadFromSlot(i);
+} catch(e) {
+slot.innerHTML = '<div class="slot-empty">' + (i+1) + ': 数据损坏</div>';
+}
+} else {
+slot.innerHTML = '<div class="slot-empty">空白保存格 ' + (i+1) + '</div>';
+}
+g.appendChild(slot);
+}
+document.getElementById('loadOverlay').classList.add('show');
+}
+
+function loadFromSlot(index) {
+const key = getSaveSlotKey(index);
+const raw = localStorage.getItem(key);
+if (!raw) return;
+try {
+const d = JSON.parse(raw);
+if (d.cols && d.rows) {
+cols = d.cols; rows = d.rows;
+document.getElementById('gridSizeSelect').value = cols + 'x' + rows;
+}
+grid = d.grid.map(r => [...r]);
+generation = d.generation || 0;
+resizeCanvas();
+render();
+updateStats();
+closeModal('loadOverlay');
+} catch(e) {
+alert('加载失败');
+}
+}
+
+// ===== RLE =====
+function exportRLE() {
+let minC = cols, maxC = 0, minR = rows, maxR = 0;
+let hasAlive = false;
+for (let i = 0; i < rows; i++) {
+for (let j = 0; j < cols; j++) {
+if (grid[i][j] === CELL_ALIVE) {
+minC = Math.min(minC, j); maxC = Math.max(maxC, j);
+minR = Math.min(minR, i); maxR = Math.max(maxR, i);
+hasAlive = true;
+}
+}
+}
+if (!hasAlive) {
+document.getElementById('rleOutput').value = '# 空模式\nx = 1, y = 1\nbo$!';
+document.getElementById('rleOutputOverlay').classList.add('show');
+return;
+}
+const w = maxC - minC + 1, h = maxR - minR + 1;
+let rle = '#C 细胞演化 - ' + new Date().toLocaleString() + '\n';
+rle += 'x = ' + w + ', y = ' + h + ', rule = B';
+rle += ruleSet.birth.join('') + '/S' + ruleSet.survive.join('') + '\n';
+for (let i = minR; i <= maxR; i++) {
+let line = '';
+for (let j = minC; j <= maxC; j++) {
+line += grid[i][j] === CELL_ALIVE ? 'o' : 'b';
+}
+rle += encodeRLERow(line) + '\n';
+}
+document.getElementById('rleOutput').value = rle;
+document.getElementById('rleOutputOverlay').classList.add('show');
+}
+
+function encodeRLERow(row) {
+let result = '';
+let count = 0, last = '';
+for (const ch of row) {
+if (ch === last && count < 1000) { count++; continue; }
+if (count > 0) {
+if (count > 1) result += count;
+result += last;
+}
+last = ch;
+count = 1;
+}
+if (count > 0) {
+if (count > 1) result += count;
+result += last;
+}
+return result + '$';
+}
+
+function showImportDialog() {
+document.getElementById('rleInput').value = '';
+document.getElementById('importOverlay').classList.add('show');
+}
+
+function importRLE() {
+const input = document.getElementById('rleInput').value.trim();
+if (!input) return;
+try {
+const parsed = parseRLE(input);
+if (!parsed || !parsed.data || parsed.data.length === 0) {
+alert('无效的游程编码格式');
+return;
+}
+saveHistory();
+const pw = parsed.data[0].length, ph = parsed.data.length;
+const startCol = Math.floor((cols - pw) / 2);
+const startRow = Math.floor((rows - ph) / 2);
+for (let i = 0; i < rows; i++) {
+for (let j = 0; j < cols; j++) {
+grid[i][j] = CELL_DEAD;
+}
+}
+for (let i = 0; i < ph; i++) {
+for (let j = 0; j < pw; j++) {
+const r = startRow + i, c = startCol + j;
+if (r >= 0 && r < rows && c >= 0 && c < cols) {
+grid[r][c] = parsed.data[i][j];
+}
+}
+}
+generation = 0;
+closeModal('importOverlay');
+render();
+updateStats();
+} catch(e) {
+alert('解析游程编码失败: ' + e.message);
+}
+}
+
+function parseRLE(str) {
+let lines = str.split('\n');
+let dataStart = 0;
+let w = 0, h = 0;
+for (let i = 0; i < lines.length; i++) {
+const line = lines[i].trim();
+if (line.startsWith('#')) { dataStart = i + 1; continue; }
+if (line.startsWith('x ')) {
+const parts = line.split(',');
+for (const p of parts) {
+const kv = p.trim().split('=');
+if (kv.length === 2) {
+const key = kv[0].trim(), val = parseInt(kv[1]);
+if (key === 'x') w = val;
+if (key === 'y') h = val;
+}
+}
+dataStart = i + 1;
+break;
+}
+}
+let rleData = lines.slice(dataStart).join('').replace(/\s/g,'');
+if (rleData.endsWith('!')) rleData = rleData.slice(0, -1);
+const rows_data = rleData.split('$');
+const grid_out = [];
+for (const row of rows_data) {
+if (row === '') continue;
+const cells = [];
+let numStr = '';
+for (const ch of row) {
+if (ch >= '0' && ch <= '9') { numStr += ch; continue; }
+const count = numStr ? parseInt(numStr) : 1;
+numStr = '';
+for (let k = 0; k < count; k++) {
+cells.push(ch === 'o' ? CELL_ALIVE : CELL_DEAD);
+}
+}
+while (cells.length < w) cells.push(CELL_DEAD);
+grid_out.push(cells.slice(0, w));
+}
+while (grid_out.length < h) grid_out.push(Array(w).fill(CELL_DEAD));
+return { data: grid_out.slice(0, h), w, h };
+}
+
+function copyRLE() {
+const ta = document.getElementById('rleOutput');
+ta.select();
+navigator.clipboard.writeText(ta.value).catch(() => {});
+}
+
+function closeModal(id) {
+document.getElementById(id).classList.remove('show');
+}
+
+// ===== SOUND =====
+let audioCtx = null;
+function playTick() {
+try {
+if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+osc.frequency.value = 880;
+osc.type = 'sine';
+gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+osc.start(audioCtx.currentTime);
+osc.stop(audioCtx.currentTime + 0.05);
+} catch(e) {}
+}
+
+// ===== INIT =====
+initGrid();
+resizeCanvas();
+updateStats();
+
+window.addEventListener('keydown', e => {
+if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+if (e.key === 's' && !e.ctrlKey && !e.metaKey) { stepOnce(); }
+if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undoDraw(); }
+if ((e.ctrlKey || e.metaKey) && e.key === 'y') { e.preventDefault(); redoDraw(); }
+});
+
+// ===== RESIZE HANDLER =====
+window.addEventListener('resize', () => { render(); });
+
+console.log('细胞演化已加载！');
+console.log('操作: 空格=播放/暂停, S=单步, Ctrl+Z=撤销, Ctrl+Y=重做');
+</script>
+</body>
+</html>
