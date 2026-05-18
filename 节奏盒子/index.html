@@ -201,14 +201,148 @@ const MULTIPLIER_THRESHOLDS = [{c:10,m:2},{c:30,m:3},{c:50,m:4},{c:100,m:5}];
 //  AUDIO MANAGER
 // ============================================================
 class AudioManager {
-  constructor() { this.ctx = null; this.initialized = false; }
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.initialized = false;
+    this.schedulerId = null;
+    this.pattern = null;
+    this.songStartTime = 0;
+    this.nextStep = 0;
+    this.stepSec = 0;
+    this.lookAhead = 0.16;
+  }
   init() {
-    if (this.initialized) return;
+    if (this.initialized) {
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      return;
+    }
     try {
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (this.ctx.state === 'suspended') this.ctx.resume();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.72;
+      this.master.connect(this.ctx.destination);
       this.initialized = true;
     } catch(e) { console.warn('Audio init failed',e); }
+  }
+  out() { return this.master || (this.ctx && this.ctx.destination); }
+  startBackingTrack(pattern, offsetMs = 0) {
+    if (!this.initialized || !pattern) return;
+    this.stopBackingTrack();
+    this.pattern = pattern;
+    this.stepSec = (60 / pattern.bpm) / 4; // 16th-note scheduler
+    const offsetSec = offsetMs / 1000;
+    this.songStartTime = this.ctx.currentTime - offsetSec;
+    this.nextStep = Math.max(0, Math.floor(offsetSec / this.stepSec));
+    this.schedulerId = setInterval(() => this.scheduleLoop(), 25);
+    this.scheduleLoop();
+  }
+  stopBackingTrack() {
+    if (this.schedulerId) {
+      clearInterval(this.schedulerId);
+      this.schedulerId = null;
+    }
+  }
+  scheduleLoop() {
+    if (!this.ctx || !this.pattern) return;
+    const now = this.ctx.currentTime;
+    const maxStep = Math.ceil((this.pattern.totalBeats + 8) * 4);
+    while (this.nextStep <= maxStep) {
+      const t = this.songStartTime + this.nextStep * this.stepSec;
+      if (t > now + this.lookAhead) break;
+      if (t >= now - 0.025) this.scheduleStep(this.nextStep, t);
+      this.nextStep++;
+    }
+    if (this.nextStep > maxStep) this.stopBackingTrack();
+  }
+  scheduleStep(step, t) {
+    const sixteenth = step % 16;
+    const quarter = step % 4 === 0;
+    const songIdx = G.songIdx || 0;
+
+    if (sixteenth === 0 || sixteenth === 8) this.kick(t, sixteenth === 0 ? 0.95 : 0.74);
+    if (sixteenth === 4 || sixteenth === 12) this.snare(t, songIdx === 2 ? 0.48 : 0.38);
+    if (step % 2 === 0 || songIdx === 2) this.hat(t, quarter ? 0.12 : 0.075);
+
+    if ([0, 6, 8, 14].includes(sixteenth)) {
+      const bassNotes = [
+        [55, 65.41, 73.42, 82.41],
+        [65.41, 73.42, 82.41, 98],
+        [73.42, 82.41, 110, 98]
+      ][songIdx] || [55, 65.41, 73.42, 82.41];
+      const measure = Math.floor(step / 16);
+      this.bass(t, bassNotes[(measure + Math.floor(sixteenth / 4)) % bassNotes.length], sixteenth === 0 ? 0.24 : 0.16);
+    }
+
+    if (sixteenth === 0) {
+      const pads = [
+        [261.63, 329.63, 392.00],
+        [293.66, 369.99, 440.00],
+        [329.63, 415.30, 493.88]
+      ][songIdx] || [261.63, 329.63, 392.00];
+      this.chord(t, pads);
+    }
+  }
+  toneAt(t, freq, dur, type='sine', vol=0.1, dest=this.out()) {
+    if (!this.ctx || !dest) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(Math.max(0.0001, vol), t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(dest);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+  noiseAt(t, dur, vol, filterType='highpass', freq=700) {
+    if (!this.ctx || !this.out()) return;
+    const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+    const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = this.ctx.createBufferSource();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+    filter.type = filterType;
+    filter.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.buffer = buffer;
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.out());
+    src.start(t);
+    src.stop(t + dur);
+  }
+  kick(t, vol=0.8) {
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(135, t);
+    osc.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    gain.gain.setValueAtTime(0.22 * vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    osc.connect(gain);
+    gain.connect(this.out());
+    osc.start(t);
+    osc.stop(t + 0.18);
+  }
+  snare(t, vol=0.35) {
+    this.noiseAt(t, 0.13, vol * 0.25, 'bandpass', 1400);
+    this.toneAt(t, 185, 0.08, 'triangle', vol * 0.08);
+  }
+  hat(t, vol=0.08) {
+    this.noiseAt(t, 0.045, vol, 'highpass', 5200);
+  }
+  bass(t, freq, vol=0.16) {
+    this.toneAt(t, freq, 0.18, 'sawtooth', vol);
+  }
+  chord(t, freqs) {
+    freqs.forEach((f, i) => this.toneAt(t + i * 0.008, f, 0.42, 'triangle', 0.028));
   }
   playNote(lane, perfect) {
     if (!this.initialized) return;
@@ -222,7 +356,7 @@ class AudioManager {
     gain.gain.setValueAtTime(0.18, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35 + Math.random()*0.1);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.out());
     osc.start(now);
     osc.stop(now + 0.5);
     // Perfect: add harmonics
@@ -234,7 +368,7 @@ class AudioManager {
       gain2.gain.setValueAtTime(0.08, now);
       gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
       osc2.connect(gain2);
-      gain2.connect(this.ctx.destination);
+      gain2.connect(this.out());
       osc2.start(now);
       osc2.stop(now + 0.3);
       const osc3 = this.ctx.createOscillator();
@@ -244,10 +378,14 @@ class AudioManager {
       gain3.gain.setValueAtTime(0.04, now);
       gain3.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
       osc3.connect(gain3);
-      gain3.connect(this.ctx.destination);
+      gain3.connect(this.out());
       osc3.start(now);
       osc3.stop(now + 0.2);
     }
+  }
+  playTap(lane) {
+    if (!this.initialized) return;
+    this.toneAt(this.ctx.currentTime, FREQUENCIES[lane] * 1.5, 0.045, 'sine', 0.035);
   }
   playMiss() {
     if (!this.initialized) return;
@@ -260,7 +398,7 @@ class AudioManager {
     gain.gain.setValueAtTime(0.1, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.out());
     osc.start(now);
     osc.stop(now + 0.3);
   }
@@ -274,7 +412,7 @@ class AudioManager {
     gain.gain.setValueAtTime(0.1, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.out());
     osc.start(now);
     osc.stop(now + 0.2);
   }
@@ -289,7 +427,7 @@ class AudioManager {
       gain.gain.setValueAtTime(0.12, now+i*0.08);
       gain.gain.exponentialRampToValueAtTime(0.001, now+i*0.08+0.2);
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.out());
       osc.start(now+i*0.08);
       osc.stop(now+i*0.08+0.25);
     });
@@ -1000,39 +1138,20 @@ function handleKeyDown(e) {
     if (G.state === 'paused') { resumeGame(); e.preventDefault(); return; }
   }
 
-  // Demo toggle (Tab or Shift+D)
-  if ((key === 'tab' || (key === 'd' && e.shiftKey)) && (G.state === 'playing' || G.state === 'paused')) {
+  // Demo toggle (Tab only; lane keys must stay reliable)
+  if (key === 'tab' && (G.state === 'playing' || G.state === 'paused')) {
     e.preventDefault(); toggleDemo(); return;
   }
 
-  // D key: special handling (hit note or toggle demo)
-  if (key === 'd') {
+  const laneIdx = LANE_KEYS.indexOf(key);
+  if (laneIdx !== -1) {
     e.preventDefault();
-    if (G.state === 'playing') {
-      // Flash touch zone for D
-      const tz = document.querySelectorAll('.touch-zone')[0];
-      if (tz) { tz.style.opacity = '0.4'; setTimeout(() => { tz.style.opacity = ''; }, 80); }
-      // Check if there's a note to hit in lane 0
-      const hasNote = G.notes.some(n => !n.hit && !n.missed && n.lane === 0 && Math.abs(n.hitTime - G.currentTime) <= 200);
-      if (hasNote) {
-        hitNote(0);
-      } else if (!e.shiftKey) {
-        toggleDemo(); // No note to hit -> toggle demo mode
-      }
-    }
-    return;
-  }
-
-  // F, J, K lane keys
-  const otherIdx = ['f','j','k'].indexOf(key);
-  if (otherIdx !== -1) {
-    e.preventDefault();
-    const laneIdx = otherIdx + 1; // F=1, J=2, K=3
     if (G.state === 'playing') {
       const tz = document.querySelectorAll('.touch-zone')[laneIdx];
       if (tz) { tz.style.opacity = '0.4'; setTimeout(() => { tz.style.opacity = ''; }, 80); }
-      hitNote(laneIdx);
+      if (!hitNote(laneIdx)) audio.playTap(laneIdx);
     }
+    return;
   }
 }
 
@@ -1066,6 +1185,7 @@ function setupTouchControls() {
 function pauseGame() {
   if (G.state !== 'playing') return;
   G.state = 'paused';
+  audio.stopBackingTrack();
   if (G.animId) { cancelAnimationFrame(G.animId); G.animId = null; }
   document.getElementById('pause-overlay').classList.add('active');
 }
@@ -1074,6 +1194,7 @@ function resumeGame() {
   if (G.state !== 'paused') return;
   document.getElementById('pause-overlay').classList.remove('active');
   G.state = 'playing';
+  audio.startBackingTrack(G.pattern, Math.max(0, G.currentTime));
   G.lastTimestamp = performance.now();
   gameLoop(G.lastTimestamp);
 }
@@ -1085,6 +1206,7 @@ function toggleDemo() {
 
 function startGame() {
   audio.init();
+  audio.stopBackingTrack();
 
   // Read selections
   const speedEl = document.querySelector('#speed-group .selected');
@@ -1186,6 +1308,7 @@ function countdownLoop(timestamp) {
     G.songStartTime = performance.now();
     G.currentTime = -300; // small negative offset so first notes are slightly visible
     G.lastTimestamp = performance.now();
+    audio.startBackingTrack(G.pattern, G.currentTime);
     gameLoop(G.lastTimestamp);
   }
 }
@@ -1286,6 +1409,7 @@ function autoPlay() {
 function endGame() {
   G.state = 'ended';
   if (G.animId) { cancelAnimationFrame(G.animId); G.animId = null; }
+  audio.stopBackingTrack();
 
   // Count any remaining unprocessed notes as misses (health-over case)
   for (const n of G.notes) {
@@ -1370,6 +1494,7 @@ function setupMenu() {
   document.getElementById('quit-btn').addEventListener('click', () => {
     document.getElementById('pause-overlay').classList.remove('active');
     if (G.animId) { cancelAnimationFrame(G.animId); G.animId = null; }
+    audio.stopBackingTrack();
     G.state = 'menu';
     showScreen('menu');
   });
@@ -1377,6 +1502,7 @@ function setupMenu() {
   // Results buttons
   document.getElementById('retry-btn').addEventListener('click', startGame);
   document.getElementById('menu-btn').addEventListener('click', () => {
+    audio.stopBackingTrack();
     G.state = 'menu';
     showScreen('menu');
   });
